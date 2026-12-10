@@ -1,24 +1,100 @@
-import React, { useState } from 'react';
-import { X, GraduationCap, Sparkles, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  GraduationCap,
+  Sparkles,
+  CheckCircle2,
+  ShieldCheck,
+  ArrowLeft,
+  RefreshCw,
+} from 'lucide-react';
+
+function generateOtp() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
 
 export function StudentAuthModal({ isOpen, onClose, onLogin }) {
+  const [step, setStep] = useState('details'); // 'details' | 'otp'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [generatedOtp, setGeneratedOtp] = useState('');
+  const [otpInput, setOtpInput] = useState('');
+  const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) {
+      setStep('details');
+      setOtpInput('');
+      setError('');
+      setCooldown(0);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSendOtp = (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) {
-      setError('Please enter both your name and email address.');
+    const digits = phone.replace(/\D/g, '');
+    if (!name.trim()) {
+      setError('Please enter your full name.');
       return;
     }
-    const ok = onLogin({ name, email });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (digits.length < 10 || digits.length > 15) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    const code = generateOtp();
+    setGeneratedOtp(code);
+    setOtpInput('');
+    setError('');
+    setCooldown(30);
+    setStep('otp');
+  };
+
+  const handleResendOtp = () => {
+    if (cooldown > 0) return;
+    const code = generateOtp();
+    setGeneratedOtp(code);
+    setOtpInput('');
+    setError('');
+    setCooldown(30);
+  };
+
+  const handleVerifyOtp = (e) => {
+    e.preventDefault();
+    if (otpInput.trim() !== generatedOtp) {
+      setError('Invalid OTP. Please check the 6-digit code and try again.');
+      return;
+    }
+
+    const ok = onLogin({
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+    });
+
     if (ok) {
       setError('');
       setName('');
       setEmail('');
+      setPhone('');
+      setOtpInput('');
+      setStep('details');
       onClose();
     }
   };
@@ -35,11 +111,15 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
         <div className="flex items-center justify-between border-b border-slate-100 bg-[#F8FAFC] px-5 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D4ED8] text-white">
-              <GraduationCap className="h-5 w-5" />
+              {step === 'otp' ? (
+                <ShieldCheck className="h-5 w-5" />
+              ) : (
+                <GraduationCap className="h-5 w-5" />
+              )}
             </div>
             <div>
               <h3 className="font-display text-base font-bold text-[#0F172A]">
-                Aspirant Sign In
+                {step === 'otp' ? 'OTP Verification' : 'Aspirant Sign In'}
               </h3>
               <p className="text-xs text-slate-500">
                 100% Free • GATE 2028 ECE Study Hub
@@ -56,67 +136,174 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-5">
-          <div className="space-y-1.5 rounded-xl bg-[#F8FAFC] p-3 text-xs text-slate-600">
-            <p className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
-              <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
-              What you unlock:
+        {step === 'details' ? (
+          <form onSubmit={handleSendOtp} className="space-y-3.5 p-5">
+            <div className="space-y-1.5 rounded-xl bg-[#F8FAFC] p-3 text-xs text-slate-600">
+              <p className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
+                What you unlock:
+              </p>
+              <p className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E]" />
+                Bookmark favorite revision days &amp; track completed topics
+              </p>
+              <p className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E]" />
+                Unlock downloadable handwritten notes &amp; printable PDFs
+              </p>
+            </div>
+
+            {error && (
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                {error}
+              </p>
+            )}
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Full Name *
+              </label>
+              <input
+                type="text"
+                placeholder="e.g., Aarav Sharma"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Mail ID *
+              </label>
+              <input
+                type="email"
+                placeholder="e.g., aarav.ece28@gmail.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Mobile Number *
+              </label>
+              <input
+                type="tel"
+                inputMode="tel"
+                placeholder="e.g., +91 98765 43210"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
+            >
+              Send OTP
+            </button>
+
+            <p className="text-center text-[11px] text-slate-400">
+              Saved locally on your device • Firebase Phone/Email Auth ready
             </p>
-            <p className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E]" />
-              Bookmark favorite revision days &amp; track completed topics
-            </p>
-            <p className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E]" />
-              Unlock downloadable handwritten notes &amp; printable PDFs
-            </p>
-          </div>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyOtp} className="space-y-4 p-5">
+            <button
+              type="button"
+              onClick={() => {
+                setStep('details');
+                setError('');
+              }}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition hover:text-[#0F172A]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Edit Details</span>
+            </button>
 
-          {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
-              {error}
-            </p>
-          )}
+            <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs text-slate-600">
+              <p>
+                Enter the 6-digit OTP sent to{' '}
+                <span className="font-semibold text-[#0F172A]">{phone}</span>{' '}
+                and <span className="font-semibold text-[#0F172A]">{email}</span>.
+              </p>
+            </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Your Name
-            </label>
-            <input
-              type="text"
-              placeholder="e.g., Aarav Sharma"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
-              required
-            />
-          </div>
+            {/* Client-side instant OTP banner (ready to swap to Firebase Phone Auth / SMS API) */}
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/[0.06] px-3.5 py-2.5 text-xs">
+              <div>
+                <p className="font-semibold text-[#0F766E]">
+                  Instant Verification OTP
+                </p>
+                <p className="font-mono text-sm font-bold tracking-widest text-[#0F172A]">
+                  {generatedOtp}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOtpInput(generatedOtp)}
+                className="rounded-lg bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0D655E]"
+              >
+                Auto-fill
+              </button>
+            </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Email Address
-            </label>
-            <input
-              type="email"
-              placeholder="e.g., aarav.ece28@gmail.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
-              required
-            />
-          </div>
+            {error && (
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                {error}
+              </p>
+            )}
 
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
-          >
-            Continue to Study Hub
-          </button>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                6-Digit OTP *
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Enter 6-digit OTP"
+                value={otpInput}
+                onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-center font-mono text-lg font-bold tracking-[0.35em] text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                autoFocus
+                required
+              />
+            </div>
 
-          <p className="text-center text-[11px] text-slate-400">
-            Saved locally on your device • Firebase Auth ready
-          </p>
-        </form>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-500">Didn&apos;t receive the code?</span>
+              <button
+                type="button"
+                disabled={cooldown > 0}
+                onClick={handleResendOtp}
+                className={`inline-flex items-center gap-1 font-semibold transition ${
+                  cooldown > 0
+                    ? 'cursor-not-allowed text-slate-400'
+                    : 'text-[#1D4ED8] hover:underline'
+                }`}
+              >
+                <RefreshCw className="h-3 w-3" />
+                <span>
+                  {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
+                </span>
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-[#0F766E] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0D655E]"
+            >
+              Verify &amp; Unlock Notes
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

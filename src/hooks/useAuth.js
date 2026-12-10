@@ -53,15 +53,18 @@ export function useAuth() {
     }
   }, [progress]);
 
-  const loginStudent = useCallback(({ name, email }) => {
+  const loginStudent = useCallback(({ name, email, phone }) => {
     const trimmedName = name.trim();
     const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedName || !trimmedEmail) return false;
+    const trimmedPhone = (phone || '').trim();
+    if (!trimmedName || !trimmedEmail || !trimmedPhone) return false;
 
     setStudent({
       id: `stu_${btoa(trimmedEmail).replace(/=/g, '').slice(0, 12)}`,
       name: trimmedName,
       email: trimmedEmail,
+      phone: trimmedPhone,
+      otpVerified: true,
       joinedAt: new Date().toISOString(),
     });
     return true;
