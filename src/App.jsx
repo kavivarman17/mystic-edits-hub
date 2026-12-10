@@ -156,7 +156,7 @@ export default function App() {
       />
 
       {/* Main Study Notes Hub */}
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         {/* Library Header + Admin Add Button */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -297,7 +297,7 @@ export default function App() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {filteredNotes.map((note, idx) => (
               <NoteCard
                 key={note.id}

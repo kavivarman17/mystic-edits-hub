@@ -105,42 +105,44 @@ export function NoteCard({
       </div>
 
       {/* Action Buttons */}
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+      <div className="mt-5 flex flex-col gap-2 border-t border-slate-100 pt-4">
         <button
           type="button"
           onClick={() => onReadNotes(note)}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] active:scale-[0.99] sm:text-sm"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#1E40AF]"
         >
           <BookOpen className="h-4 w-4 shrink-0" />
           <span>📖 Read Full Notes</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onWatchReel(note)}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#0F766E]/40 hover:bg-[#0F766E]/5 hover:text-[#0F766E] active:scale-[0.99] sm:text-sm"
-        >
-          <Film className="h-4 w-4 shrink-0 text-[#0F766E]" />
-          <span>🎬 {note.reelButtonLabel || 'Watch Reel'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onWatchReel(note)}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-[#0F172A] hover:border-[#0F766E]/40 hover:bg-[#0F766E]/5 hover:text-[#0F766E]"
+          >
+            <Film className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
+            <span className="truncate">🎬 {note.reelButtonLabel || 'Watch Reel'}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => onToggleBookmark(note.id)}
-          aria-label={isBookmarked ? 'Remove Bookmark' : 'Bookmark Note'}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition sm:text-sm ${
-            isBookmarked
-              ? 'border-[#1D4ED8]/30 bg-[#1D4ED8]/10 text-[#1D4ED8]'
-              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-[#0F172A]'
-          }`}
-        >
-          <Bookmark
-            className={`h-4 w-4 shrink-0 ${
-              isBookmarked ? 'fill-[#1D4ED8] text-[#1D4ED8]' : ''
+          <button
+            type="button"
+            onClick={() => onToggleBookmark(note.id)}
+            aria-label={isBookmarked ? 'Remove Bookmark' : 'Bookmark Note'}
+            className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-semibold ${
+              isBookmarked
+                ? 'border-[#1D4ED8]/30 bg-[#1D4ED8]/10 text-[#1D4ED8]'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-[#0F172A]'
             }`}
-          />
-          <span>🔖 {isBookmarked ? 'Saved' : 'Bookmark'}</span>
-        </button>
+          >
+            <Bookmark
+              className={`h-3.5 w-3.5 shrink-0 ${
+                isBookmarked ? 'fill-[#1D4ED8] text-[#1D4ED8]' : ''
+              }`}
+            />
+            <span>{isBookmarked ? 'Saved' : 'Save'}</span>
+          </button>
+        </div>
       </div>
     </article>
   );
