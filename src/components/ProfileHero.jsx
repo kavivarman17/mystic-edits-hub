@@ -34,8 +34,10 @@ export function ProfileHero({
 
   return (
     <header className="relative overflow-hidden border-b border-slate-200/80 bg-white bg-academic-grid">
-      {/* Subtle top-right & top-left ambient glows */}
-      <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#1D4ED8]/10 via-[#0F766E]/10 to-transparent blur-3xl" />
+      {/* Animated ambient motion-graphic orbs */}
+      <div className="animate-float-slow pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#1D4ED8]/15 via-[#0F766E]/12 to-transparent blur-3xl" />
+      <div className="animate-float-reverse pointer-events-none absolute -bottom-16 right-10 h-56 w-56 rounded-full bg-gradient-to-tl from-[#0F766E]/12 via-[#1D4ED8]/10 to-transparent blur-3xl" />
+      <div className="animate-float-slow pointer-events-none absolute left-8 top-20 h-44 w-44 rounded-full bg-gradient-to-br from-[#1D4ED8]/10 to-transparent blur-2xl" />
 
       <div className="relative mx-auto max-w-4xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10 sm:pt-6">
         {/* Top Utility Bar */}
@@ -146,9 +148,11 @@ export function ProfileHero({
 
             <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#0F766E] transition-all duration-500"
+                className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#0F766E] transition-all duration-500"
                 style={{ width: `${phasePercent}%` }}
-              />
+              >
+                <div className="animate-shimmer absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+              </div>
             </div>
 
             <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-slate-500">

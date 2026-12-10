@@ -8,20 +8,17 @@ import {
   ArrowLeft,
   RefreshCw,
   Loader2,
+  Mail,
+  Smartphone,
 } from 'lucide-react';
-
-function generateLocalOtp() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
 
 export function StudentAuthModal({ isOpen, onClose, onLogin }) {
   const [step, setStep] = useState('details'); // 'details' | 'otp'
+  const [otpMode, setOtpMode] = useState('email'); // 'email' | 'sms'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [otpToken, setOtpToken] = useState('');
-  const [demoOtp, setDemoOtp] = useState('');
-  const [deliveryInfo, setDeliveryInfo] = useState({ emailSent: false, smsSent: false });
   const [otpInput, setOtpInput] = useState('');
   const [cooldown, setCooldown] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -32,7 +29,6 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
       setStep('details');
       setOtpInput('');
       setOtpToken('');
-      setDemoOtp('');
       setError('');
       setCooldown(0);
       setIsLoading(false);
@@ -60,29 +56,26 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
           name: name.trim(),
           email: email.trim(),
           phone: phone.trim(),
+          channel: otpMode,
         }),
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to send OTP');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.token) {
+        throw new Error(
+          data.error ||
+            `Could not send OTP to your ${
+              otpMode === 'sms' ? 'mobile number' : 'Mail ID'
+            }.`
+        );
       }
-      const data = await res.json();
-      setOtpToken(data.token || '');
-      setDemoOtp(data.demoMode ? data.demoOtp || '' : '');
-      setDeliveryInfo({
-        emailSent: Boolean(data.emailSent),
-        smsSent: Boolean(data.smsSent),
-      });
-    } catch {
-      // Offline / local preview fallback
-      setOtpToken('');
-      setDemoOtp(generateLocalOtp());
-      setDeliveryInfo({ emailSent: false, smsSent: false });
-    } finally {
-      setIsLoading(false);
+      setOtpToken(data.token);
       setOtpInput('');
       setCooldown(30);
       setStep('otp');
+    } catch (err) {
+      setError(err.message || 'Failed to send OTP. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -94,7 +87,7 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Please enter a valid email address.');
+      setError('Please enter a valid Mail ID.');
       return;
     }
     if (digits.length < 10 || digits.length > 15) {
@@ -122,20 +115,14 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
     setError('');
 
     try {
-      if (otpToken) {
-        const res = await fetch('/api/verify-otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: otpToken, otp: cleanOtp }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.verified) {
-          setError(data.error || 'Invalid OTP. Please check and try again.');
-          setIsLoading(false);
-          return;
-        }
-      } else if (cleanOtp !== demoOtp) {
-        setError('Invalid OTP. Please check the 6-digit code and try again.');
+      const res = await fetch('/api/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: otpToken, otp: cleanOtp }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.verified) {
+        setError(data.error || 'Invalid OTP. Please check and try again.');
         setIsLoading(false);
         return;
       }
@@ -167,7 +154,7 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="animate-modal-in w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-100 bg-[#F8FAFC] px-5 py-4">
@@ -264,13 +251,52 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
               />
             </div>
 
+            {/* Two OTP Verification Modes */}
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Choose OTP Verification Mode
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOtpMode('email')}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                    otpMode === 'email'
+                      ? 'border-[#1D4ED8] bg-[#1D4ED8]/10 text-[#1D4ED8]'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  <span>Mail ID OTP</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOtpMode('sms')}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                    otpMode === 'sms'
+                      ? 'border-[#0F766E] bg-[#0F766E]/10 text-[#0F766E]'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Smartphone className="h-3.5 w-3.5" />
+                  <span>Mobile SMS OTP</span>
+                </button>
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={isLoading}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] disabled:opacity-70"
             >
               {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>{isLoading ? 'Sending OTP...' : 'Send OTP'}</span>
+              <span>
+                {isLoading
+                  ? 'Sending OTP...'
+                  : otpMode === 'sms'
+                  ? 'Send OTP to Mobile'
+                  : 'Send OTP to Mail ID'}
+              </span>
             </button>
           </form>
         ) : (
@@ -284,53 +310,26 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
               className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition hover:text-[#0F172A]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Edit Details</span>
+              <span>Edit Details / Switch Mode</span>
             </button>
 
             <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs text-slate-600">
               <p>
-                {deliveryInfo.emailSent || deliveryInfo.smsSent ? (
+                Enter the 6-digit OTP sent to your{' '}
+                {otpMode === 'sms' ? (
                   <>
-                    OTP sent to{' '}
-                    {deliveryInfo.smsSent && (
-                      <span className="font-semibold text-[#0F172A]">{phone}</span>
-                    )}
-                    {deliveryInfo.smsSent && deliveryInfo.emailSent && ' & '}
-                    {deliveryInfo.emailSent && (
-                      <span className="font-semibold text-[#0F172A]">{email}</span>
-                    )}
-                    .
+                    mobile number{' '}
+                    <span className="font-semibold text-[#0F172A]">{phone}</span>
                   </>
                 ) : (
                   <>
-                    Verify your account for{' '}
-                    <span className="font-semibold text-[#0F172A]">{phone}</span>{' '}
-                    and{' '}
-                    <span className="font-semibold text-[#0F172A]">{email}</span>.
+                    Mail ID{' '}
+                    <span className="font-semibold text-[#0F172A]">{email}</span>
                   </>
                 )}
+                .
               </p>
             </div>
-
-            {demoOtp && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/[0.06] px-3.5 py-2.5 text-xs">
-                <div>
-                  <p className="font-semibold text-[#0F766E]">
-                    Verification OTP (Preview / No SMS-Email Key Yet)
-                  </p>
-                  <p className="font-mono text-sm font-bold tracking-widest text-[#0F172A]">
-                    {demoOtp}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setOtpInput(demoOtp)}
-                  className="rounded-lg bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0D655E]"
-                >
-                  Auto-fill
-                </button>
-              </div>
-            )}
 
             {error && (
               <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
@@ -346,7 +345,7 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
-                placeholder="Enter 6-digit OTP"
+                placeholder="••••••"
                 value={otpInput}
                 onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-center font-mono text-lg font-bold tracking-[0.35em] text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"

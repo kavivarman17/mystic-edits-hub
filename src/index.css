@@ -14,24 +14,122 @@
   }
 }
 
-/* Subtle academic dot-grid backdrop for the hero area */
+/* Subtle animated academic dot-grid backdrop */
+@keyframes grid-drift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 20px 20px;
+  }
+}
+
 .bg-academic-grid {
-  background-image: radial-gradient(rgba(29, 78, 216, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(29, 78, 216, 0.085) 1px, transparent 1px);
   background-size: 20px 20px;
+  animation: grid-drift 18s linear infinite;
 }
 
 /* Glowing emerald/cobalt ring animation */
 @keyframes ring-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.28), 0 0 24px rgba(29, 78, 216, 0.22);
+    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.3), 0 0 24px rgba(29, 78, 216, 0.24);
+    transform: translateY(0px);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(15, 118, 110, 0), 0 0 32px rgba(29, 78, 216, 0.35);
+    box-shadow: 0 0 0 8px rgba(15, 118, 110, 0), 0 0 36px rgba(29, 78, 216, 0.38);
+    transform: translateY(-3px);
   }
 }
 
 .monogram-glow {
-  animation: ring-pulse 3.2s ease-in-out infinite;
+  animation: ring-pulse 3.6s ease-in-out infinite;
+}
+
+/* Ambient floating motion-graphic orbs */
+@keyframes float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+@keyframes float-reverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 12px, 0) scale(1.05);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 9s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: float-reverse 11s ease-in-out infinite;
+}
+
+/* Staggered card entrance */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Modal pop-in */
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: modal-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Progress bar shimmer */
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer-sweep 2.6s ease-in-out infinite;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .bg-academic-grid,
+  .monogram-glow,
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-fade-up,
+  .animate-modal-in,
+  .animate-shimmer {
+    animation: none !important;
+  }
 }
 
 /* Custom thin scrollbar for modals */

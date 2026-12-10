@@ -52,7 +52,6 @@ async function sendEmailOtp(email, name, otp) {
 }
 
 async function sendSmsOtp(phone, otp) {
-  // Option 1: Fast2SMS (Popular in India)
   const fast2SmsKey = process.env.FAST2SMS_API_KEY;
   if (fast2SmsKey) {
     const cleanDigits = phone.replace(/\D/g, '').slice(-10);
@@ -71,7 +70,6 @@ async function sendSmsOtp(phone, otp) {
     return { sent: res.ok, provider: 'fast2sms' };
   }
 
-  // Option 2: Twilio
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const token = process.env.TWILIO_AUTH_TOKEN;
   const from = process.env.TWILIO_FROM_NUMBER;
@@ -108,12 +106,20 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { name = '', email = '', phone = '' } = req.body || {};
+    const {
+      name = '',
+      email = '',
+      phone = '',
+      channel = 'email', // 'email' | 'sms'
+    } = req.body || {};
+
     const cleanEmail = String(email).trim().toLowerCase();
     const cleanPhone = String(phone).trim();
 
     if (!cleanEmail || !cleanPhone) {
-      return res.status(400).json({ error: 'Email and mobile number are required.' });
+      return res
+        .status(400)
+        .json({ error: 'Mail ID and mobile number are required.' });
     }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -125,26 +131,38 @@ export default async function handler(req, res) {
       expiresAt,
     });
 
-    const [emailResult, smsResult] = await Promise.all([
-      sendEmailOtp(cleanEmail, name, otp).catch((e) => ({
-        sent: false,
-        reason: e.message,
-      })),
-      sendSmsOtp(cleanPhone, otp).catch((e) => ({
-        sent: false,
-        reason: e.message,
-      })),
-    ]);
+    if (channel === 'sms') {
+      const smsResult = await sendSmsOtp(cleanPhone, otp);
+      if (!smsResult.sent) {
+        return res.status(503).json({
+          error:
+            'Mobile SMS OTP service is not configured yet. Please try Mail ID OTP or configure FAST2SMS_API_KEY / Twilio in Vercel.',
+        });
+      }
+      return res.status(200).json({
+        ok: true,
+        token,
+        channel: 'sms',
+        smsSent: true,
+        emailSent: false,
+      });
+    }
 
-    const anyLiveChannelSent = emailResult.sent || smsResult.sent;
+    // Default: Email OTP mode
+    const emailResult = await sendEmailOtp(cleanEmail, name, otp);
+    if (!emailResult.sent) {
+      return res.status(503).json({
+        error:
+          'Mail ID OTP service is not configured yet. Please configure RESEND_API_KEY in Vercel Environment Variables.',
+      });
+    }
 
     return res.status(200).json({
       ok: true,
       token,
-      emailSent: emailResult.sent,
-      smsSent: smsResult.sent,
-      demoMode: !anyLiveChannelSent,
-      ...(anyLiveChannelSent ? {} : { demoOtp: otp }),
+      channel: 'email',
+      emailSent: true,
+      smsSent: false,
     });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Failed to send OTP' });

@@ -11,6 +11,7 @@ import {
 
 export function NoteCard({
   note,
+  index = 0,
   isBookmarked,
   isCompleted,
   isAdminUnlocked,
@@ -21,7 +22,10 @@ export function NoteCard({
   onDeleteNote,
 }) {
   return (
-    <article className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-[#1D4ED8]/30 hover:shadow-card-hover">
+    <article
+      style={{ animationDelay: `${Math.min(index, 8) * 75}ms` }}
+      className="animate-fade-up group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition duration-200 hover:-translate-y-1 hover:border-[#1D4ED8]/35 hover:shadow-card-hover"
+    >
       <div>
         {/* Card Top Badges */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

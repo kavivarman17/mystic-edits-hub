@@ -293,10 +293,11 @@ export default function App() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
-            {filteredNotes.map((note) => (
+            {filteredNotes.map((note, idx) => (
               <NoteCard
                 key={note.id}
                 note={note}
+                index={idx}
                 isBookmarked={bookmarks.includes(note.id)}
                 isCompleted={completedDays.includes(note.id)}
                 isAdminUnlocked={isAdminUnlocked}

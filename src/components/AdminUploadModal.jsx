@@ -199,7 +199,7 @@ export function AdminUploadModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="animate-modal-in flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -238,15 +238,16 @@ export function AdminUploadModal({
           <form onSubmit={handlePinSubmit} className="space-y-4 p-6">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Admin PIN
+                Single-Admin PIN
               </label>
               <input
                 type="password"
                 inputMode="numeric"
-                placeholder="Enter secret PIN (2028)"
+                autoComplete="off"
+                placeholder="••••"
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm tracking-widest text-[#0F172A] outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm tracking-[0.4em] text-[#0F172A] blur-[2px] outline-none transition focus:border-[#1D4ED8] focus:blur-none focus:ring-2 focus:ring-[#1D4ED8]/15"
                 autoFocus
               />
               {pinError && (
