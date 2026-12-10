@@ -32,11 +32,13 @@ export default function App() {
     isLoggedIn,
     bookmarks,
     completedDays,
+    imageViews,
     registerStudent,
     loginWithPassword,
     logoutStudent,
     toggleBookmark,
     toggleCompleted,
+    incrementImageView,
   } = useAuth();
 
   const { notes, addNote, updateNote, deleteNote, resetToDefaults } = useNotesStore();
@@ -385,6 +387,8 @@ export default function App() {
         isLoggedIn={isLoggedIn}
         isBookmarked={activeFullNote ? bookmarks.includes(activeFullNote.id) : false}
         isCompleted={activeFullNote ? completedDays.includes(activeFullNote.id) : false}
+        imageViewsCount={activeFullNote ? imageViews[activeFullNote.id] || 0 : 0}
+        onIncrementImageView={incrementImageView}
         onClose={() => setActiveFullNote(null)}
         onToggleBookmark={handleToggleBookmark}
         onToggleCompleted={handleToggleCompleted}

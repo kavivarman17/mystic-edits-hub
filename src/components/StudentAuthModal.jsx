@@ -25,6 +25,7 @@ export function StudentAuthModal({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [otpToken, setOtpToken] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [cooldown, setCooldown] = useState(0);
@@ -39,6 +40,7 @@ export function StudentAuthModal({
       setError('');
       setCooldown(0);
       setIsLoading(false);
+      setAcceptedPrivacy(false);
     }
   }, [isOpen]);
 
@@ -91,6 +93,10 @@ export function StudentAuthModal({
     }
     if (password.length < 8) {
       setError('Password must be at least 8 digits/characters.');
+      return;
+    }
+    if (!acceptedPrivacy) {
+      setError('Please read and tick the Privacy Policy to continue.');
       return;
     }
 
@@ -317,10 +323,120 @@ export function StudentAuthModal({
                   </div>
                 </div>
 
+                {/* Privacy Policy (Data Collection Notice) */}
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3">
+                  <p className="text-xs font-bold text-[#0F172A]">
+                    Privacy Policy (Data Collection Notice)
+                  </p>
+                  <div className="custom-scrollbar max-h-32 space-y-2 overflow-y-auto rounded-lg border border-slate-200/80 bg-white p-2.5 text-[11px] leading-relaxed text-slate-600">
+                    <p className="font-semibold text-slate-700">
+                      Last Updated: [10.12.2026]
+                    </p>
+                    <p>
+                      At MYSTIC EDITS, we respect your privacy and are committed to
+                      protecting your personal data. This Privacy Policy explains how
+                      we collect, use, store, and safeguard your information.
+                    </p>
+                    <p className="font-semibold text-[#0F172A]">
+                      1. Information We Collect
+                    </p>
+                    <p>
+                      We may collect the following types of data when you interact
+                      with our website:
+                      <br />• Personal Information Provided by You: Name, email
+                      address, phone number, billing/shipping address, or other
+                      details submitted via contact forms, account registrations, or
+                      newsletter sign-ups.
+                      <br />• Usage &amp; Technical Data: IP address, browser type,
+                      device information, pages visited, and time spent on the site
+                      collected automatically via cookies and analytics tools.
+                    </p>
+                    <p className="font-semibold text-[#0F172A]">
+                      2. Purpose of Data Collection
+                    </p>
+                    <p>
+                      We process your data only for specific, lawful purposes,
+                      including:
+                      <br />• Providing, operating, and maintaining our website and
+                      services.
+                      <br />• Responding to your inquiries and customer support
+                      requests.
+                      <br />• Processing transactions and sending service-related
+                      updates.
+                      <br />• Improving website performance and user experience.
+                      <br />• Complying with legal obligations.
+                    </p>
+                    <p className="font-semibold text-[#0F172A]">3. Consent</p>
+                    <p>
+                      • By submitting your personal data on our website, you consent
+                      to its collection and use as outlined in this policy.
+                      <br />• You may withdraw your consent at any time by contacting
+                      us (see Section 7).
+                    </p>
+                    <p className="font-semibold text-[#0F172A]">
+                      4. Data Sharing &amp; Third Parties
+                    </p>
+                    <p>
+                      • We do not sell your personal data.
+                      <br />• We may share necessary information with trusted
+                      third-party service providers (such as web hosting, email
+                      delivery, analytics, or payment gateways) strictly to operate
+                      our website, subject to confidentiality obligations.
+                      <br />• We may disclose data if required by law or government
+                      authorities.
+                    </p>
+                    <p className="font-semibold text-[#0F172A]">
+                      5. Data Retention &amp; Security
+                    </p>
+                    <p>
+                      • We retain your personal data only for as long as necessary to
+                      fulfill the purposes outlined in this policy or as required by
+                      law.
+                      <br />• We implement reasonable technical and organizational
+                      security measures to protect your data against unauthorized
+                      access, loss, or misuse.
+                    </p>
+                    <p className="font-semibold text-[#0F172A]">6. Your Rights</p>
+                    <p>
+                      Subject to applicable data protection laws, you have the right
+                      to:
+                      <br />• Request access to a summary of the personal data we hold
+                      about you.
+                      <br />• Request correction or updating of inaccurate or
+                      incomplete data.
+                      <br />• Request erasure/deletion of your personal data when it
+                      is no longer needed.
+                      <br />• Withdraw consent for future data processing.
+                    </p>
+                    <p className="font-semibold text-[#0F172A]">
+                      7. Contact &amp; Grievance Officer
+                    </p>
+                    <p>
+                      If you have questions about these Terms, our Privacy Policy, or
+                      wish to exercise your data rights, please contact on IG
+                    </p>
+                  </div>
+
+                  <label className="flex cursor-pointer items-start gap-2 pt-0.5 text-[11px] font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={acceptedPrivacy}
+                      onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+                      className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                    />
+                    <span>
+                      I have read and accept the{' '}
+                      <strong className="text-[#0F172A]">
+                        Privacy Policy (Data Collection Notice)
+                      </strong>
+                    </span>
+                  </label>
+                </div>
+
                 <button
                   type="submit"
-                  disabled={isLoading}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#1E40AF] disabled:opacity-70"
+                  disabled={!acceptedPrivacy || isLoading}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 const STUDENT_STORAGE_KEY = 'mystic_edits_student_v1';
 const ACCOUNTS_STORAGE_KEY = 'mystic_edits_student_accounts_v1';
 const PROGRESS_STORAGE_KEY = 'mystic_edits_student_progress_v1';
+const IMAGE_VIEWS_STORAGE_KEY = 'mystic_edits_image_views_v1';
 
 const DEFAULT_PROGRESS = {
   bookmarks: [],
@@ -51,6 +52,15 @@ export function useAuth() {
     }
   });
 
+  const [imageViews, setImageViews] = useState(() => {
+    try {
+      const saved = localStorage.getItem(IMAGE_VIEWS_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
   useEffect(() => {
     try {
       if (student) {
@@ -70,6 +80,14 @@ export function useAuth() {
       // Ignore storage quota errors
     }
   }, [progress]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(IMAGE_VIEWS_STORAGE_KEY, JSON.stringify(imageViews));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [imageViews]);
 
   const registerStudent = useCallback(async ({ name, email, password }) => {
     const trimmedName = name.trim();
@@ -189,15 +207,24 @@ export function useAuth() {
     });
   }, []);
 
+  const incrementImageView = useCallback((noteId) => {
+    setImageViews((prev) => ({
+      ...prev,
+      [noteId]: (prev[noteId] || 0) + 1,
+    }));
+  }, []);
+
   return {
     student,
     isLoggedIn: Boolean(student),
     bookmarks: progress.bookmarks,
     completedDays: progress.completedDays,
+    imageViews,
     registerStudent,
     loginWithPassword,
     logoutStudent,
     toggleBookmark,
     toggleCompleted,
+    incrementImageView,
   };
 }
