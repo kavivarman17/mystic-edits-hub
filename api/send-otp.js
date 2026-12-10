@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import nodemailer from 'nodemailer';
 
 const OTP_SECRET = process.env.OTP_SECRET || 'mystic-edits-gate-2028-otp-secret';
 
@@ -13,9 +14,43 @@ function signOtpToken({ email, otp, expiresAt }) {
   );
 }
 
-async function sendEmailOtp(email, name, otp) {
+function buildOtpHtml(name, otp) {
+  return `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+      <h2 style="margin:0 0 8px;color:#0F172A;">MYSTIC EDITS — GATE 2028 ECE</h2>
+      <p style="color:#475569;font-size:14px;">Hi ${name || 'Aspirant'},</p>
+      <p style="color:#475569;font-size:14px;">Use this 6-digit OTP to verify your Mail ID and create your student account:</p>
+      <div style="margin:20px 0;padding:14px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;text-align:center;font-size:26px;font-weight:700;letter-spacing:6px;color:#1D4ED8;">
+        ${otp}
+      </div>
+      <p style="color:#64748B;font-size:12px;">Valid for 10 minutes. Do not share this code with anyone.</p>
+    </div>
+  `;
+}
+
+async function sendViaGmail(email, name, otp) {
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!user || !pass) return { attempted: false };
+
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user, pass },
+  });
+
+  await transporter.sendMail({
+    from: `MYSTIC EDITS <${user}>`,
+    to: email,
+    subject: `Your MYSTIC EDITS Mail OTP: ${otp}`,
+    html: buildOtpHtml(name, otp),
+  });
+
+  return { attempted: true, sent: true, provider: 'gmail' };
+}
+
+async function sendViaResend(email, name, otp) {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return { sent: false, reason: 'RESEND_API_KEY not configured' };
+  if (!apiKey) return { attempted: false };
 
   const from =
     process.env.OTP_FROM_EMAIL || 'MYSTIC EDITS <onboarding@resend.dev>';
@@ -30,25 +65,22 @@ async function sendEmailOtp(email, name, otp) {
       from,
       to: [email],
       subject: `Your MYSTIC EDITS Mail OTP: ${otp}`,
-      html: `
-        <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
-          <h2 style="margin:0 0 8px;color:#0F172A;">MYSTIC EDITS — GATE 2028 ECE</h2>
-          <p style="color:#475569;font-size:14px;">Hi ${name || 'Aspirant'},</p>
-          <p style="color:#475569;font-size:14px;">Use this 6-digit OTP to verify your Mail ID and create your student account:</p>
-          <div style="margin:20px 0;padding:14px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;text-align:center;font-size:26px;font-weight:700;letter-spacing:6px;color:#1D4ED8;">
-            ${otp}
-          </div>
-          <p style="color:#64748B;font-size:12px;">Valid for 10 minutes. Do not share this code with anyone.</p>
-        </div>
-      `,
+      html: buildOtpHtml(name, otp),
     }),
   });
 
   if (!res.ok) {
-    const errText = await res.text();
-    return { sent: false, reason: errText };
+    let reason = `Resend error (${res.status})`;
+    try {
+      const errJson = await res.json();
+      reason = errJson?.message || reason;
+    } catch {
+      // Ignore parse error
+    }
+    return { attempted: true, sent: false, reason };
   }
-  return { sent: true };
+
+  return { attempted: true, sent: true, provider: 'resend' };
 }
 
 export default async function handler(req, res) {
@@ -72,18 +104,36 @@ export default async function handler(req, res) {
       expiresAt,
     });
 
-    const emailResult = await sendEmailOtp(cleanEmail, name, otp);
-    if (!emailResult.sent) {
+    // 1. Try Gmail SMTP first if configured (sends to ANY student Mail ID without a custom domain)
+    try {
+      const gmailRes = await sendViaGmail(cleanEmail, name, otp);
+      if (gmailRes.sent) {
+        return res.status(200).json({ ok: true, token, emailSent: true });
+      }
+    } catch (gmailErr) {
+      // Fall through to Resend or report Gmail error if Resend isn't configured
+      if (!process.env.RESEND_API_KEY) {
+        return res.status(503).json({
+          error: `Gmail SMTP error: ${gmailErr.message}`,
+        });
+      }
+    }
+
+    // 2. Try Resend
+    const resendRes = await sendViaResend(cleanEmail, name, otp);
+    if (resendRes.sent) {
+      return res.status(200).json({ ok: true, token, emailSent: true });
+    }
+
+    if (resendRes.attempted) {
       return res.status(503).json({
-        error:
-          'Mail ID OTP service could not send right now. Please verify RESEND_API_KEY in Vercel.',
+        error: resendRes.reason,
       });
     }
 
-    return res.status(200).json({
-      ok: true,
-      token,
-      emailSent: true,
+    return res.status(503).json({
+      error:
+        'No Mail OTP provider configured. Add GMAIL_USER + GMAIL_APP_PASSWORD (recommended) or RESEND_API_KEY in Vercel.',
     });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Failed to send OTP' });
