@@ -1,4 +1,4 @@
-# MYSTIC EDITS (`@_mystic_edits`) — GATE 2028 ECE Study Notes Hub
+# MYSTIC EDITS (`@__mystic__edits`) — GATE 2028 ECE Study Notes Hub
 
 A fast, mobile-first Link-in-Bio + Study Notes Hub built with **React**, **Tailwind CSS**, and **Lucide Icons**, ready for free deployment on **Vercel** or **Netlify**.
 

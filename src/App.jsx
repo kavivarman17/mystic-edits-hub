@@ -54,8 +54,8 @@ export default function App() {
 
   const handleShareHub = async () => {
     const shareData = {
-      title: 'MYSTIC EDITS (@_mystic_edits) — GATE 2028 ECE Study Hub',
-      text: 'Free GATE 2028 ECE 45-Second Visual Concepts & Handwritten Revision Notes by @_mystic_edits!',
+      title: 'MYSTIC EDITS (@__mystic__edits) — GATE 2028 ECE Study Hub',
+      text: 'Free GATE 2028 ECE 45-Second Visual Concepts & Handwritten Revision Notes by @__mystic__edits!',
       url: window.location.href,
     };
 
@@ -244,7 +244,7 @@ export default function App() {
             <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
               Phase 1 (Network Theory) is currently live. Follow{' '}
               <span className="font-mono font-semibold text-[#0F766E]">
-                @_mystic_edits
+                @__mystic__edits
               </span>{' '}
               on Instagram for daily drops as we unlock {activeSubjectObj.id}!
             </p>
@@ -263,7 +263,7 @@ export default function App() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50"
               >
                 <Instagram className="h-3.5 w-3.5" />
-                <span>Follow @_mystic_edits</span>
+                <span>Follow @__mystic__edits</span>
               </a>
             </div>
           </div>

@@ -5,7 +5,8 @@ export const SUBJECTS = [
   { id: 'Digital Circuits', label: 'Digital Circuits (Coming Soon)', comingSoon: true },
 ];
 
-export const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/_mystic_edits/';
+export const INSTAGRAM_PROFILE_URL =
+  'https://www.instagram.com/__mystic__edits?gwpx=ZTJzdjhqcXhoNDg=';
 
 export const INITIAL_NOTES = [
   {
@@ -22,13 +23,13 @@ export const INITIAL_NOTES = [
     reels: [
       {
         label: 'Part 1: Node, Junction & KCL',
-        url: 'https://www.instagram.com/_mystic_edits/',
+        url: 'https://www.instagram.com/__mystic__edits?gwpx=ZTJzdjhqcXhoNDg=',
         duration: '0:45',
         hook: 'Stop confusing Nodes with Junctions — visual KCL breakdown in 45s.',
       },
       {
         label: 'Part 2: 3-Node KCL & Problem #1',
-        url: 'https://www.instagram.com/_mystic_edits/',
+        url: 'https://www.instagram.com/__mystic__edits?gwpx=ZTJzdjhqcXhoNDg=',
         duration: '0:45',
         hook: 'Step-by-step Nodal Analysis solving I_10Ω = 0.1905 A without sign errors.',
       },
@@ -101,13 +102,13 @@ export const INITIAL_NOTES = [
     reels: [
       {
         label: 'Part 1: Loop vs. Mesh & KVL Sign Rules',
-        url: 'https://www.instagram.com/_mystic_edits/',
+        url: 'https://www.instagram.com/__mystic__edits?gwpx=ZTJzdjhqcXhoNDg=',
         duration: '0:45',
         hook: 'Never flip a KVL sign again — Rise vs. Drop + Power convention explained.',
       },
       {
         label: 'Part 2: 3-Loop Mesh & Problem #1',
-        url: 'https://www.instagram.com/_mystic_edits/',
+        url: 'https://www.instagram.com/__mystic__edits?gwpx=ZTJzdjhqcXhoNDg=',
         duration: '0:45',
         hook: 'Solving a 3-loop Mesh circuit cleanly to get I_2Ω = 0.395 A.',
       },
@@ -182,7 +183,7 @@ export const INITIAL_NOTES = [
     reels: [
       {
         label: "Part 1: Thevenin's Equivalent & 5Ω Load",
-        url: 'https://www.instagram.com/_mystic_edits/',
+        url: 'https://www.instagram.com/__mystic__edits?gwpx=ZTJzdjhqcXhoNDg=',
         duration: '0:45',
         hook: 'Simplify any messy linear circuit into V_th + R_th in 3 clean steps.',
       },

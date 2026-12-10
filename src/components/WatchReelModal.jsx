@@ -34,7 +34,7 @@ export function WatchReelModal({ note, onClose }) {
             </div>
             <div>
               <p className="font-mono text-xs font-semibold text-[#0F766E]">
-                DAY {note.day} • @_mystic_edits
+                DAY {note.day} • @__mystic__edits
               </p>
               <h3 className="font-display text-base font-bold text-[#0F172A]">
                 {note.title} Reels

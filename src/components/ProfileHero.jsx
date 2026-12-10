@@ -122,7 +122,7 @@ export function ProfileHero({
             />
           </div>
           <p className="mt-0.5 font-mono text-sm font-medium text-[#0F766E]">
-            @_mystic_edits
+            @__mystic__edits
           </p>
 
           {/* Bio & Mission Card */}
