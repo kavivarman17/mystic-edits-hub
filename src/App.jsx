@@ -11,6 +11,7 @@ import {
   LifeBuoy,
   Bot,
   MessageCircle,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { SUBJECTS, INSTAGRAM_PROFILE_URL } from './data/initialNotes';
 import { useAuth } from './hooks/useAuth';
@@ -23,6 +24,7 @@ import { StudentAuthModal } from './components/StudentAuthModal';
 import { AdminUploadModal } from './components/AdminUploadModal';
 import { SupportModal } from './components/SupportModal';
 import { DoubtAiModal } from './components/DoubtAiModal';
+import { GateSyllabusModal } from './components/GateSyllabusModal';
 
 export default function App() {
   const {
@@ -50,6 +52,7 @@ export default function App() {
   const [adminPin, setAdminPin] = useState('');
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [isDoubtAiOpen, setIsDoubtAiOpen] = useState(false);
+  const [isSyllabusOpen, setIsSyllabusOpen] = useState(false);
   const [editingNote, setEditingNote] = useState(null);
   const isAdminUnlocked = Boolean(adminPin);
   const [toastMessage, setToastMessage] = useState('');
@@ -335,6 +338,15 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
+              onClick={() => setIsSyllabusOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-[#0F766E] hover:bg-emerald-100"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              <span>Click for GATE Syllabus</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setIsDoubtAiOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8]/10 px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] hover:bg-[#1D4ED8]/15"
             >
@@ -439,8 +451,22 @@ export default function App() {
         onClose={() => setIsDoubtAiOpen(false)}
       />
 
-      {/* Floating Quick Actions: Ask AI Doubt + Direct IG Support */}
+      <GateSyllabusModal
+        isOpen={isSyllabusOpen}
+        onClose={() => setIsSyllabusOpen(false)}
+      />
+
+      {/* Floating Quick Actions: GATE Syllabus + IG Support + Ask AI Doubt */}
       <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2 sm:bottom-6 sm:right-6">
+        <button
+          type="button"
+          onClick={() => setIsSyllabusOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#0F766E] shadow-lg backdrop-blur hover:border-[#0F766E] hover:bg-emerald-50"
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5" />
+          <span>Click for GATE Syllabus</span>
+        </button>
+
         <a
           href="https://ig.me/m/__mystic__edits"
           target="_blank"
