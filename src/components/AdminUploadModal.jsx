@@ -1,0 +1,389 @@
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  Lock,
+  PlusCircle,
+  Upload,
+  RotateCcw,
+  ShieldCheck,
+  Save,
+} from 'lucide-react';
+import { ADMIN_PIN } from '../services/firebaseConfig';
+import { INSTAGRAM_PROFILE_URL } from '../data/initialNotes';
+
+export function AdminUploadModal({
+  isOpen,
+  isAdminUnlocked,
+  editingNote,
+  onUnlockAdmin,
+  onClose,
+  onAddNote,
+  onUpdateNote,
+  onResetDefaults,
+  nextDayNumber,
+}) {
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+
+  const [day, setDay] = useState(nextDayNumber || 4);
+  const [subject, setSubject] = useState('Network Theory');
+  const [title, setTitle] = useState('');
+  const [partLabel, setPartLabel] = useState('Part 1');
+  const [summary, setSummary] = useState('');
+  const [customBody, setCustomBody] = useState('');
+  const [tagsInput, setTagsInput] = useState('');
+  const [reelUrl, setReelUrl] = useState(INSTAGRAM_PROFILE_URL);
+  const [pdfUrl, setPdfUrl] = useState('');
+  const [handwrittenImageUrl, setHandwrittenImageUrl] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (editingNote) {
+      setDay(editingNote.day || 1);
+      setSubject(editingNote.subject || 'Network Theory');
+      setTitle(editingNote.title || '');
+      setPartLabel(editingNote.partLabel || '');
+      setSummary(editingNote.summary || '');
+      setCustomBody(editingNote.customBody || '');
+      setTagsInput((editingNote.tags || []).join(', '));
+      setReelUrl(editingNote.reels?.[0]?.url || INSTAGRAM_PROFILE_URL);
+      setPdfUrl(editingNote.pdfUrl || '');
+      setHandwrittenImageUrl(editingNote.handwrittenImageUrl || '');
+    } else {
+      setDay(nextDayNumber || 4);
+      setSubject('Network Theory');
+      setTitle('');
+      setPartLabel('Part 1');
+      setSummary('');
+      setCustomBody('');
+      setTagsInput('');
+      setReelUrl(INSTAGRAM_PROFILE_URL);
+      setPdfUrl('');
+      setHandwrittenImageUrl('');
+    }
+  }, [isOpen, editingNote, nextDayNumber]);
+
+  if (!isOpen) return null;
+
+  const handlePinSubmit = (e) => {
+    e.preventDefault();
+    if (pinInput.trim() === ADMIN_PIN) {
+      setPinError('');
+      setPinInput('');
+      onUnlockAdmin();
+    } else {
+      setPinError('Incorrect PIN. Hint: Target GATE year (2028).');
+    }
+  };
+
+  const handleImageFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setHandwrittenImageUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveNote = (e) => {
+    e.preventDefault();
+    if (!title.trim() || !summary.trim()) return;
+
+    const tags = tagsInput
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const payload = {
+      day: Number(day) || nextDayNumber,
+      subject,
+      title: title.trim(),
+      partLabel: partLabel.trim(),
+      summary: summary.trim(),
+      customBody: customBody.trim(),
+      tags: tags.length > 0 ? tags : [subject],
+      readTime: editingNote?.readTime || '4 min read',
+      reelButtonLabel: editingNote?.reelButtonLabel || 'Watch Reel',
+      reels:
+        editingNote?.reels && editingNote.reels.length > 1
+          ? editingNote.reels.map((r, i) =>
+              i === 0 ? { ...r, url: reelUrl.trim() || INSTAGRAM_PROFILE_URL } : r
+            )
+          : [
+              {
+                label: `${title.trim()} (${partLabel.trim() || 'Reel'})`,
+                url: reelUrl.trim() || INSTAGRAM_PROFILE_URL,
+                duration: '0:45',
+                hook: summary.trim(),
+              },
+            ],
+      handwrittenImageUrl: handwrittenImageUrl.trim(),
+      pdfUrl: pdfUrl.trim(),
+    };
+
+    if (editingNote) {
+      onUpdateNote(editingNote.id, payload);
+    } else {
+      onAddNote(payload);
+    }
+
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 bg-[#F8FAFC] px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F172A] text-white">
+              {isAdminUnlocked ? (
+                <ShieldCheck className="h-5 w-5 text-emerald-400" />
+              ) : (
+                <Lock className="h-4 w-4" />
+              )}
+            </div>
+            <div>
+              <h3 className="font-display text-base font-bold text-[#0F172A]">
+                Creator Admin Upload Mode
+              </h3>
+              <p className="text-xs text-slate-500">
+                {isAdminUnlocked
+                  ? 'Unlocked — Add new Day cards & handwritten notes'
+                  : 'Enter Creator PIN to add or manage Day cards'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-200/60 hover:text-slate-700"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Body */}
+        {!isAdminUnlocked ? (
+          <form onSubmit={handlePinSubmit} className="space-y-4 p-6">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Admin PIN
+              </label>
+              <input
+                type="password"
+                inputMode="numeric"
+                placeholder="Enter secret PIN (2028)"
+                value={pinInput}
+                onChange={(e) => setPinInput(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm tracking-widest text-[#0F172A] outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                autoFocus
+              />
+              {pinError && (
+                <p className="mt-1.5 text-xs font-medium text-red-600">
+                  {pinError}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-[#0F172A] py-2.5 text-sm font-semibold text-white transition hover:bg-[#1D4ED8]"
+            >
+              Unlock Admin Upload Mode
+            </button>
+          </form>
+        ) : (
+          <form
+            onSubmit={handleSaveNote}
+            className="custom-scrollbar flex-1 space-y-4 overflow-y-auto p-5"
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Day #
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={day}
+                  onChange={(e) => setDay(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Subject
+                </label>
+                <select
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+                >
+                  <option value="Network Theory">Network Theory</option>
+                  <option value="Signals & Systems">Signals &amp; Systems</option>
+                  <option value="Digital Circuits">Digital Circuits</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Part Label
+                </label>
+                <input
+                  type="text"
+                  placeholder="Part 1"
+                  value={partLabel}
+                  onChange={(e) => setPartLabel(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Topic Title *
+              </label>
+              <input
+                type="text"
+                placeholder="e.g., Norton's Theorem & Source Transformation"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Card Summary *
+              </label>
+              <textarea
+                rows={2}
+                placeholder="Key concepts, formulas, and final PYQ/example answer..."
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Detailed Full Notes (Optional)
+              </label>
+              <textarea
+                rows={3}
+                placeholder="Paste step-by-step derivation, rules, or solved problem..."
+                value={customBody}
+                onChange={(e) => setCustomBody(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Tags (comma separated)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Norton, I_sc, R_th"
+                  value={tagsInput}
+                  onChange={(e) => setTagsInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Instagram Reel URL
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://www.instagram.com/reel/..."
+                  value={reelUrl}
+                  onChange={(e) => setReelUrl(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  PDF Notes Link (Drive / URL)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://drive.google.com/..."
+                  value={pdfUrl}
+                  onChange={(e) => setPdfUrl(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Upload Handwritten Note Image
+                </label>
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]">
+                  <Upload className="h-4 w-4" />
+                  <span>
+                    {handwrittenImageUrl ? 'Image Attached ✓' : 'Choose Image'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={onResetDefaults}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset to Day 1–3</span>
+              </button>
+
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0D655E]"
+              >
+                {editingNote ? (
+                  <>
+                    <Save className="h-4 w-4" />
+                    <span>Save Changes</span>
+                  </>
+                ) : (
+                  <>
+                    <PlusCircle className="h-4 w-4" />
+                    <span>Publish Day Card</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

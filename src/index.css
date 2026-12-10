@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #F8FAFC;
+    color: #0F172A;
+  }
+}
+
+/* Subtle academic dot-grid backdrop for the hero area */
+.bg-academic-grid {
+  background-image: radial-gradient(rgba(29, 78, 216, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Glowing emerald/cobalt ring animation */
+@keyframes ring-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.28), 0 0 24px rgba(29, 78, 216, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(15, 118, 110, 0), 0 0 32px rgba(29, 78, 216, 0.35);
+  }
+}
+
+.monogram-glow {
+  animation: ring-pulse 3.2s ease-in-out infinite;
+}
+
+/* Custom thin scrollbar for modals */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .printable-notes,
+  .printable-notes * {
+    visibility: visible;
+  }
+  .printable-notes {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white;
+  }
+}
