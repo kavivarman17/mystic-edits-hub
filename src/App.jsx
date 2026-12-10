@@ -9,6 +9,8 @@ import {
   Instagram,
   BookOpenCheck,
   LifeBuoy,
+  Bot,
+  MessageCircle,
 } from 'lucide-react';
 import { SUBJECTS, INSTAGRAM_PROFILE_URL } from './data/initialNotes';
 import { useAuth } from './hooks/useAuth';
@@ -20,6 +22,7 @@ import { WatchReelModal } from './components/WatchReelModal';
 import { StudentAuthModal } from './components/StudentAuthModal';
 import { AdminUploadModal } from './components/AdminUploadModal';
 import { SupportModal } from './components/SupportModal';
+import { DoubtAiModal } from './components/DoubtAiModal';
 
 export default function App() {
   const {
@@ -27,7 +30,8 @@ export default function App() {
     isLoggedIn,
     bookmarks,
     completedDays,
-    loginStudent,
+    registerStudent,
+    loginWithPassword,
     logoutStudent,
     toggleBookmark,
     toggleCompleted,
@@ -45,6 +49,7 @@ export default function App() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [adminPin, setAdminPin] = useState('');
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
+  const [isDoubtAiOpen, setIsDoubtAiOpen] = useState(false);
   const [editingNote, setEditingNote] = useState(null);
   const isAdminUnlocked = Boolean(adminPin);
   const [toastMessage, setToastMessage] = useState('');
@@ -327,11 +332,20 @@ export default function App() {
             Free Notes for All Aspirants
           </p>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setIsDoubtAiOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8]/10 px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] hover:bg-[#1D4ED8]/15"
+            >
+              <Bot className="h-3.5 w-3.5" />
+              <span>AI Doubt Tutor</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setIsSupportModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#0F766E] transition hover:border-[#0F766E]/40 hover:bg-[#0F766E]/5"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#0F766E] hover:border-[#0F766E]/40 hover:bg-[#0F766E]/5"
             >
               <LifeBuoy className="h-3.5 w-3.5" />
               <span>Customer Support</span>
@@ -375,10 +389,15 @@ export default function App() {
       <StudentAuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
-        onLogin={(creds) => {
-          const ok = loginStudent(creds);
-          if (ok) showToast(`Welcome, ${creds.name}! Notes & tracking unlocked.`);
-          return ok;
+        onRegister={async (creds) => {
+          const res = await registerStudent(creds);
+          if (res.ok) showToast(`Welcome, ${creds.name}! Account verified & unlocked.`);
+          return res;
+        }}
+        onLoginWithPassword={async (creds) => {
+          const res = await loginWithPassword(creds);
+          if (res.ok) showToast(`Welcome back, ${res.student?.name || 'Aspirant'}!`);
+          return res;
         }}
       />
 
@@ -414,6 +433,34 @@ export default function App() {
         onClose={() => setIsSupportModalOpen(false)}
         student={student}
       />
+
+      <DoubtAiModal
+        isOpen={isDoubtAiOpen}
+        onClose={() => setIsDoubtAiOpen(false)}
+      />
+
+      {/* Floating Quick Actions: Ask AI Doubt + Direct IG Support */}
+      <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2 sm:bottom-6 sm:right-6">
+        <a
+          href="https://ig.me/m/__mystic__edits"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Chat directly on Instagram @__mystic__edits"
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#0F172A] shadow-lg backdrop-blur hover:border-pink-300 hover:text-pink-600"
+        >
+          <MessageCircle className="h-3.5 w-3.5 text-pink-600" />
+          <span className="hidden sm:inline">IG Chat Support</span>
+        </a>
+
+        <button
+          type="button"
+          onClick={() => setIsDoubtAiOpen(true)}
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#0F766E] px-4 py-2.5 text-xs font-bold text-white shadow-xl hover:brightness-110 sm:text-sm"
+        >
+          <Bot className="h-4 w-4" />
+          <span>Ask AI Doubt</span>
+        </button>
+      </div>
 
       {/* Toast Notification */}
       {toastMessage && (

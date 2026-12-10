@@ -14,13 +14,13 @@ export default async function handler(req, res) {
     }
 
     const decoded = JSON.parse(Buffer.from(token, 'base64url').toString('utf8'));
-    const { email, phone, expiresAt, sig } = decoded;
+    const { email, expiresAt, sig } = decoded;
 
     if (!expiresAt || Date.now() > expiresAt) {
       return res.status(400).json({ error: 'OTP expired. Please request a new one.' });
     }
 
-    const payload = `${email}|${phone}|${String(otp).trim()}|${expiresAt}`;
+    const payload = `${email}|${String(otp).trim()}|${expiresAt}`;
     const expectedSig = crypto
       .createHmac('sha256', OTP_SECRET)
       .update(payload)
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid OTP. Please check and try again.' });
     }
 
-    return res.status(200).json({ verified: true, email, phone });
+    return res.status(200).json({ verified: true, email });
   } catch {
     return res.status(400).json({ error: 'Invalid verification session.' });
   }

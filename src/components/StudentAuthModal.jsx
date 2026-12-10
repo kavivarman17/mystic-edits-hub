@@ -9,15 +9,22 @@ import {
   RefreshCw,
   Loader2,
   Mail,
-  Smartphone,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
-export function StudentAuthModal({ isOpen, onClose, onLogin }) {
+export function StudentAuthModal({
+  isOpen,
+  onClose,
+  onRegister,
+  onLoginWithPassword,
+}) {
+  const [authTab, setAuthTab] = useState('signup'); // 'signup' | 'login'
   const [step, setStep] = useState('details'); // 'details' | 'otp'
-  const [otpMode, setOtpMode] = useState('email'); // 'email' | 'sms'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otpToken, setOtpToken] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [cooldown, setCooldown] = useState(0);
@@ -45,7 +52,7 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
 
   if (!isOpen) return null;
 
-  const requestOtpFromServer = async () => {
+  const requestMailOtp = async () => {
     setIsLoading(true);
     setError('');
     try {
@@ -55,33 +62,25 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),
-          phone: phone.trim(),
-          channel: otpMode,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.token) {
-        throw new Error(
-          data.error ||
-            `Could not send OTP to your ${
-              otpMode === 'sms' ? 'mobile number' : 'Mail ID'
-            }.`
-        );
+        throw new Error(data.error || 'Could not send OTP to your Mail ID.');
       }
       setOtpToken(data.token);
       setOtpInput('');
       setCooldown(30);
       setStep('otp');
     } catch (err) {
-      setError(err.message || 'Failed to send OTP. Please try again.');
+      setError(err.message || 'Failed to send Mail ID OTP. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleSendOtp = async (e) => {
+  const handleSignUpSubmit = async (e) => {
     e.preventDefault();
-    const digits = phone.replace(/\D/g, '');
     if (!name.trim()) {
       setError('Please enter your full name.');
       return;
@@ -90,24 +89,46 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
       setError('Please enter a valid Mail ID.');
       return;
     }
-    if (digits.length < 10 || digits.length > 15) {
-      setError('Please enter a valid 10-digit mobile number.');
+    if (password.length < 8) {
+      setError('Password must be at least 8 digits/characters.');
       return;
     }
 
-    await requestOtpFromServer();
+    await requestMailOtp();
   };
 
-  const handleResendOtp = async () => {
-    if (cooldown > 0 || isLoading) return;
-    await requestOtpFromServer();
+  const handleReturningLogin = async (e) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter a valid Mail ID.');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 digits/characters.');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+    const result = await onLoginWithPassword({
+      email: email.trim(),
+      password,
+    });
+    setIsLoading(false);
+
+    if (result?.ok) {
+      setPassword('');
+      onClose();
+    } else {
+      setError(result?.error || 'Login failed. Please check your credentials.');
+    }
   };
 
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     const cleanOtp = otpInput.trim();
     if (cleanOtp.length !== 6) {
-      setError('Please enter the 6-digit OTP.');
+      setError('Please enter the 6-digit Mail ID OTP.');
       return;
     }
 
@@ -122,24 +143,26 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.verified) {
-        setError(data.error || 'Invalid OTP. Please check and try again.');
+        setError(data.error || 'Invalid OTP. Please check your Mail ID and try again.');
         setIsLoading(false);
         return;
       }
 
-      const ok = onLogin({
+      const result = await onRegister({
         name: name.trim(),
         email: email.trim(),
-        phone: phone.trim(),
+        password,
       });
 
-      if (ok) {
+      if (result?.ok) {
         setName('');
         setEmail('');
-        setPhone('');
+        setPassword('');
         setOtpInput('');
         setStep('details');
         onClose();
+      } else {
+        setError(result?.error || 'Could not create account.');
       }
     } catch {
       setError('Verification failed. Please try again.');
@@ -168,7 +191,7 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
             </div>
             <div>
               <h3 className="font-display text-base font-bold text-[#0F172A]">
-                {step === 'otp' ? 'OTP Verification' : 'Aspirant Sign In'}
+                {step === 'otp' ? 'Mail ID OTP Verification' : 'Aspirant Account'}
               </h3>
               <p className="text-xs text-slate-500">
                 100% Free • GATE 2028 ECE Study Hub
@@ -186,119 +209,190 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
         </div>
 
         {step === 'details' ? (
-          <form onSubmit={handleSendOtp} className="space-y-3.5 p-5">
-            <div className="space-y-1.5 rounded-xl bg-[#F8FAFC] p-3 text-xs text-slate-600">
-              <p className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
-                <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
-                What you unlock:
-              </p>
-              <p className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E]" />
-                Bookmark favorite revision days &amp; track completed topics
-              </p>
-              <p className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E]" />
-                Unlock downloadable handwritten notes &amp; printable PDFs
-              </p>
+          <div className="p-5">
+            {/* Sign Up / Login Tabs */}
+            <div className="mb-4 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('signup');
+                  setError('');
+                }}
+                className={`rounded-lg py-2 text-xs font-bold transition ${
+                  authTab === 'signup'
+                    ? 'bg-white text-[#0F172A] shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                New Sign Up
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('login');
+                  setError('');
+                }}
+                className={`rounded-lg py-2 text-xs font-bold transition ${
+                  authTab === 'login'
+                    ? 'bg-white text-[#0F172A] shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Login (Existing)
+              </button>
             </div>
 
-            {error && (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
-                {error}
-              </p>
+            {authTab === 'signup' ? (
+              <form onSubmit={handleSignUpSubmit} className="space-y-3.5">
+                <div className="space-y-1.5 rounded-xl bg-[#F8FAFC] p-3 text-xs text-slate-600">
+                  <p className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
+                    Unlock Free GATE 2028 Notes:
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#0F766E]" />
+                    Bookmark revision days, track progress &amp; download handwritten notes
+                  </p>
+                </div>
+
+                {error && (
+                  <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                    {error}
+                  </p>
+                )}
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g., Aarav Sharma"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Mail ID *
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="e.g., aarav.ece28@gmail.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Create Password (min 8 digits/chars) *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      minLength={8}
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-10 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((p) => !p)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#1E40AF] disabled:opacity-70"
+                >
+                  {isLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Mail className="h-4 w-4" />
+                  )}
+                  <span>
+                    {isLoading ? 'Sending Mail ID OTP...' : 'Send Mail ID OTP'}
+                  </span>
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleReturningLogin} className="space-y-3.5">
+                {error && (
+                  <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                    {error}
+                  </p>
+                )}
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Mail ID *
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="e.g., aarav.ece28@gmail.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Password (8+ digits/chars) *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      minLength={8}
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-10 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((p) => !p)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0D655E] disabled:opacity-70"
+                >
+                  {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>{isLoading ? 'Signing in...' : 'Sign In'}</span>
+                </button>
+              </form>
             )}
-
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Full Name *
-              </label>
-              <input
-                type="text"
-                placeholder="e.g., Aarav Sharma"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Mail ID *
-              </label>
-              <input
-                type="email"
-                placeholder="e.g., aarav.ece28@gmail.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Mobile Number *
-              </label>
-              <input
-                type="tel"
-                inputMode="tel"
-                placeholder="e.g., +91 98765 43210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
-                required
-              />
-            </div>
-
-            {/* Two OTP Verification Modes */}
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Choose OTP Verification Mode
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setOtpMode('email')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                    otpMode === 'email'
-                      ? 'border-[#1D4ED8] bg-[#1D4ED8]/10 text-[#1D4ED8]'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Mail className="h-3.5 w-3.5" />
-                  <span>Mail ID OTP</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOtpMode('sms')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                    otpMode === 'sms'
-                      ? 'border-[#0F766E] bg-[#0F766E]/10 text-[#0F766E]'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Smartphone className="h-3.5 w-3.5" />
-                  <span>Mobile SMS OTP</span>
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] disabled:opacity-70"
-            >
-              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>
-                {isLoading
-                  ? 'Sending OTP...'
-                  : otpMode === 'sms'
-                  ? 'Send OTP to Mobile'
-                  : 'Send OTP to Mail ID'}
-              </span>
-            </button>
-          </form>
+          </div>
         ) : (
           <form onSubmit={handleVerifyOtp} className="space-y-4 p-5">
             <button
@@ -310,24 +404,13 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
               className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition hover:text-[#0F172A]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Edit Details / Switch Mode</span>
+              <span>Edit Details</span>
             </button>
 
             <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs text-slate-600">
               <p>
-                Enter the 6-digit OTP sent to your{' '}
-                {otpMode === 'sms' ? (
-                  <>
-                    mobile number{' '}
-                    <span className="font-semibold text-[#0F172A]">{phone}</span>
-                  </>
-                ) : (
-                  <>
-                    Mail ID{' '}
-                    <span className="font-semibold text-[#0F172A]">{email}</span>
-                  </>
-                )}
-                .
+                Enter the 6-digit OTP sent to your Mail ID{' '}
+                <span className="font-semibold text-[#0F172A]">{email}</span>.
               </p>
             </div>
 
@@ -339,7 +422,7 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                6-Digit OTP *
+                6-Digit Mail ID OTP *
               </label>
               <input
                 type="text"
@@ -355,11 +438,11 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
             </div>
 
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Didn&apos;t receive the code?</span>
+              <span className="text-slate-500">Didn&apos;t receive the email?</span>
               <button
                 type="button"
                 disabled={cooldown > 0 || isLoading}
-                onClick={handleResendOtp}
+                onClick={requestMailOtp}
                 className={`inline-flex items-center gap-1 font-semibold transition ${
                   cooldown > 0 || isLoading
                     ? 'cursor-not-allowed text-slate-400'
@@ -376,10 +459,10 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0D655E] disabled:opacity-70"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0D655E] disabled:opacity-70"
             >
               {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>{isLoading ? 'Verifying...' : 'Verify & Unlock Notes'}</span>
+              <span>{isLoading ? 'Verifying...' : 'Verify & Create Account'}</span>
             </button>
           </form>
         )}

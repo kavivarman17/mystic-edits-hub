@@ -24,7 +24,7 @@ export function NoteCard({
   return (
     <article
       style={{ animationDelay: `${Math.min(index, 8) * 75}ms` }}
-      className="animate-fade-up group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition duration-200 hover:-translate-y-1 hover:border-[#1D4ED8]/35 hover:shadow-card-hover"
+      className="animate-fade-up coloros-card group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-card hover:-translate-y-1 hover:border-[#1D4ED8]/35 hover:shadow-card-hover"
     >
       <div>
         {/* Card Top Badges */}

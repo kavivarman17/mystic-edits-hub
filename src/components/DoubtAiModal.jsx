@@ -1,0 +1,171 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { X, Bot, Send, Sparkles, Loader2 } from 'lucide-react';
+
+const QUICK_PROMPTS = [
+  'Difference between Node and Junction in KCL?',
+  'When is Nodal Analysis faster than Mesh in GATE?',
+  "How to find R_th when dependent sources exist?",
+  'Explain KVL Rise vs Drop sign convention',
+];
+
+export function DoubtAiModal({ isOpen, onClose }) {
+  const [messages, setMessages] = useState([
+    {
+      role: 'assistant',
+      text: "Hi Aspirant! I'm **MYSTIC AI**, your GATE 2028 ECE Doubt Clarification Tutor. Ask me anything about KCL, Nodal, KVL, Mesh, Thevenin, or Network Theory!",
+    },
+  ]);
+  const [input, setInput] = useState('');
+  const [isThinking, setIsThinking] = useState(false);
+  const bottomRef = useRef(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isThinking]);
+
+  if (!isOpen) return null;
+
+  const askQuestion = async (questionText) => {
+    const clean = questionText.trim();
+    if (!clean || isThinking) return;
+
+    const nextMessages = [...messages, { role: 'user', text: clean }];
+    setMessages(nextMessages);
+    setInput('');
+    setIsThinking(true);
+
+    try {
+      const res = await fetch('/api/ai-doubt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: clean,
+          history: nextMessages.slice(-6),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const answer =
+        data.answer ||
+        'Sorry, I could not process that right now. Please try again or DM @__mystic__edits on Instagram.';
+      setMessages((prev) => [...prev, { role: 'assistant', text: answer }]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          text: 'Network error while reaching MYSTIC AI. Please check your connection and try again.',
+        },
+      ]);
+    } finally {
+      setIsThinking(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    askQuestion(input);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-3 backdrop-blur-sm sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="animate-modal-in flex h-[82vh] max-h-[640px] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 bg-[#F8FAFC] px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#1D4ED8] to-[#0F766E] text-white shadow-sm">
+              <Bot className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-display flex items-center gap-1.5 text-base font-bold text-[#0F172A]">
+                <span>MYSTIC AI Tutor</span>
+                <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                24/7 GATE 2028 ECE Doubt Clarification
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Quick Prompts */}
+        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 bg-white px-4 py-2.5">
+          {QUICK_PROMPTS.map((qp) => (
+            <button
+              key={qp}
+              type="button"
+              onClick={() => askQuestion(qp)}
+              className="shrink-0 rounded-full border border-slate-200 bg-[#F8FAFC] px-3 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#1D4ED8]/40 hover:text-[#1D4ED8]"
+            >
+              {qp}
+            </button>
+          ))}
+        </div>
+
+        {/* Chat Messages */}
+        <div className="custom-scrollbar flex-1 space-y-3 overflow-y-auto bg-[#F8FAFC] p-4">
+          {messages.map((m, idx) => (
+            <div
+              key={idx}
+              className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
+              <div
+                className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${
+                  m.role === 'user'
+                    ? 'bg-[#1D4ED8] text-white shadow-sm'
+                    : 'border border-slate-200 bg-white text-[#0F172A] shadow-sm'
+                }`}
+              >
+                {m.text}
+              </div>
+            </div>
+          ))}
+
+          {isThinking && (
+            <div className="flex justify-start">
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-500 shadow-sm">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1D4ED8]" />
+                <span>Solving your doubt...</span>
+              </div>
+            </div>
+          )}
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Input */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex items-center gap-2 border-t border-slate-200 bg-white p-3"
+        >
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask any Network Theory / GATE ECE doubt..."
+            className="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#0F172A] outline-none focus:border-[#1D4ED8] focus:bg-white sm:text-sm"
+          />
+          <button
+            type="submit"
+            disabled={!input.trim() || isThinking}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1D4ED8] text-white shadow-sm hover:bg-[#1E40AF] disabled:opacity-50"
+          >
+            <Send className="h-4 w-4" />
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
