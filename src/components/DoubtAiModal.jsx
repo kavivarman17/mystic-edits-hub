@@ -2,17 +2,19 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, Bot, Send, Sparkles, Loader2 } from 'lucide-react';
 
 const QUICK_PROMPTS = [
-  'Difference between Node and Junction in KCL?',
-  'When is Nodal Analysis faster than Mesh in GATE?',
-  "How to find R_th when dependent sources exist?",
-  'Explain KVL Rise vs Drop sign convention',
+  'Nodal vs Mesh: which is faster in GATE?',
+  'MOSFET saturation vs triode condition',
+  'Sampling theorem & Nyquist rate',
+  'Routh-Hurwitz stability criterion',
+  'AM vs FM bandwidth (Carson rule)',
+  'VSWR & quarter-wave transformer',
 ];
 
 export function DoubtAiModal({ isOpen, onClose }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: "Hi Aspirant! I'm **MYSTIC AI**, your GATE 2028 ECE Doubt Clarification Tutor. Ask me anything about KCL, Nodal, KVL, Mesh, Thevenin, or Network Theory!",
+      text: "Hi Aspirant! I'm **MYSTIC AI** (powered by Gemini Free Tier), your GATE 2028 ECE Tutor. Ask me anything across **Network Theory, Signals & Systems, EDC, Analog, Digital, Control, Communications, EMFT, or Engg Maths**!",
     },
   ]);
   const [input, setInput] = useState('');
@@ -87,7 +89,7 @@ export function DoubtAiModal({ isOpen, onClose }) {
                 <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
               </h3>
               <p className="text-[11px] text-slate-500">
-                24/7 GATE 2028 ECE Doubt Clarification
+                All GATE 2028 ECE Core Subjects • Gemini Free Tier
               </p>
             </div>
           </div>
