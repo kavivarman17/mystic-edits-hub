@@ -1,6 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Bot, Send, Sparkles, Loader2 } from 'lucide-react';
 
+const INTRO_MESSAGES = [
+  'Hi Aspirant',
+  "I'm MYSTIC AI",
+  'What is your doubt?',
+];
+
 const QUICK_PROMPTS = [
   'Nodal vs Mesh: which is faster in GATE?',
   'MOSFET saturation vs triode condition',
@@ -11,19 +17,66 @@ const QUICK_PROMPTS = [
 ];
 
 export function DoubtAiModal({ isOpen, onClose }) {
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      text: "Hi Aspirant! I'm **MYSTIC AI** (powered by Gemini Free Tier), your GATE 2028 ECE Tutor. Ask me anything across **Network Theory, Signals & Systems, EDC, Analog, Digital, Control, Communications, EMFT, or Engg Maths**!",
-    },
-  ]);
+  const [messages, setMessages] = useState([]);
+  const [introStep, setIntroStep] = useState(0);
+  const [inputReady, setInputReady] = useState(false);
   const [input, setInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
   const bottomRef = useRef(null);
 
   useEffect(() => {
+    if (!isOpen) {
+      setMessages([]);
+      setIntroStep(0);
+      setInputReady(false);
+      return;
+    }
+
+    setMessages([]);
+    setIntroStep(0);
+    setInputReady(false);
+
+    const timers = [];
+
+    timers.push(
+      setTimeout(() => {
+        setMessages([{ role: 'assistant', text: INTRO_MESSAGES[0] }]);
+        setIntroStep(1);
+      }, 220)
+    );
+
+    timers.push(
+      setTimeout(() => {
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', text: INTRO_MESSAGES[1] },
+        ]);
+        setIntroStep(2);
+      }, 820)
+    );
+
+    timers.push(
+      setTimeout(() => {
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', text: INTRO_MESSAGES[2] },
+        ]);
+        setIntroStep(3);
+      }, 1450)
+    );
+
+    timers.push(
+      setTimeout(() => {
+        setInputReady(true);
+      }, 1900)
+    );
+
+    return () => timers.forEach(clearTimeout);
+  }, [isOpen]);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isThinking]);
+  }, [messages, isThinking, inputReady]);
 
   if (!isOpen) return null;
 
@@ -103,32 +156,20 @@ export function DoubtAiModal({ isOpen, onClose }) {
           </button>
         </div>
 
-        {/* Quick Prompts */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 bg-white px-4 py-2.5">
-          {QUICK_PROMPTS.map((qp) => (
-            <button
-              key={qp}
-              type="button"
-              onClick={() => askQuestion(qp)}
-              className="shrink-0 rounded-full border border-slate-200 bg-[#F8FAFC] px-3 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#1D4ED8]/40 hover:text-[#1D4ED8]"
-            >
-              {qp}
-            </button>
-          ))}
-        </div>
-
         {/* Chat Messages */}
         <div className="custom-scrollbar flex-1 space-y-3 overflow-y-auto bg-[#F8FAFC] p-4">
           {messages.map((m, idx) => (
             <div
               key={idx}
-              className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              className={`animate-fade-up flex ${
+                m.role === 'user' ? 'justify-end' : 'justify-start'
+              }`}
             >
               <div
-                className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${
+                className={`max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-xs leading-relaxed sm:text-[13px] ${
                   m.role === 'user'
                     ? 'bg-[#1D4ED8] text-white shadow-sm'
-                    : 'border border-slate-200 bg-white text-[#0F172A] shadow-sm'
+                    : 'border border-slate-200 bg-white font-medium text-[#0F172A] shadow-sm'
                 }`}
               >
                 {m.text}
@@ -136,37 +177,55 @@ export function DoubtAiModal({ isOpen, onClose }) {
             </div>
           ))}
 
-          {isThinking && (
-            <div className="flex justify-start">
+          {(introStep < 3 || isThinking) && (
+            <div className="animate-fade-up flex justify-start">
               <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-500 shadow-sm">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1D4ED8]" />
-                <span>Solving your doubt...</span>
+                <span>{isThinking ? 'Solving your doubt...' : 'Typing...'}</span>
               </div>
             </div>
           )}
           <div ref={bottomRef} />
         </div>
 
-        {/* Input */}
-        <form
-          onSubmit={handleSubmit}
-          className="flex items-center gap-2 border-t border-slate-200 bg-white p-3"
-        >
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask any Network Theory / GATE ECE doubt..."
-            className="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#0F172A] outline-none focus:border-[#1D4ED8] focus:bg-white sm:text-sm"
-          />
-          <button
-            type="submit"
-            disabled={!input.trim() || isThinking}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1D4ED8] text-white shadow-sm hover:bg-[#1E40AF] disabled:opacity-50"
-          >
-            <Send className="h-4 w-4" />
-          </button>
-        </form>
+        {/* Quick Prompts + Typing Space (appears ONLY after "What is your doubt?") */}
+        {inputReady && (
+          <div className="animate-fade-up border-t border-slate-200 bg-white">
+            <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 px-4 py-2">
+              {QUICK_PROMPTS.map((qp) => (
+                <button
+                  key={qp}
+                  type="button"
+                  onClick={() => askQuestion(qp)}
+                  className="shrink-0 rounded-full border border-slate-200 bg-[#F8FAFC] px-3 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#1D4ED8]/40 hover:text-[#1D4ED8]"
+                >
+                  {qp}
+                </button>
+              ))}
+            </div>
+
+            <form
+              onSubmit={handleSubmit}
+              className="flex items-center gap-2 p-3"
+            >
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Type your ECE doubt here..."
+                autoFocus
+                className="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#0F172A] outline-none focus:border-[#1D4ED8] focus:bg-white sm:text-sm"
+              />
+              <button
+                type="submit"
+                disabled={!input.trim() || isThinking}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1D4ED8] text-white shadow-sm hover:bg-[#1E40AF] disabled:opacity-50"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        )}
       </div>
     </div>
   );

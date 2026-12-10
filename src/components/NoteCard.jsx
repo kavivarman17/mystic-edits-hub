@@ -86,9 +86,6 @@ export function NoteCard({
           )}
         </div>
 
-        {/* Concise Summary */}
-        <p className="text-sm leading-relaxed text-slate-600">{note.summary}</p>
-
         {/* Topic Tags */}
         {note.tags && note.tags.length > 0 && (
           <div className="mt-3.5 flex flex-wrap gap-1.5">
