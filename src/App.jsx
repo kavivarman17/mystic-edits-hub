@@ -25,6 +25,7 @@ import { AdminUploadModal } from './components/AdminUploadModal';
 import { SupportModal } from './components/SupportModal';
 import { DoubtAiModal } from './components/DoubtAiModal';
 import { GateSyllabusModal } from './components/GateSyllabusModal';
+import { IgFollowGateModal } from './components/IgFollowGateModal';
 
 export default function App() {
   const {
@@ -48,6 +49,14 @@ export default function App() {
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
 
   const [activeFullNote, setActiveFullNote] = useState(null);
+  const [pendingIgNote, setPendingIgNote] = useState(null);
+  const [hasFollowedIg, setHasFollowedIg] = useState(() => {
+    try {
+      return localStorage.getItem('mystic_edits_ig_followed_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [activeReelNote, setActiveReelNote] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
@@ -311,7 +320,13 @@ export default function App() {
                 isBookmarked={bookmarks.includes(note.id)}
                 isCompleted={completedDays.includes(note.id)}
                 isAdminUnlocked={isAdminUnlocked}
-                onReadNotes={setActiveFullNote}
+                onReadNotes={(n) => {
+                  if (hasFollowedIg) {
+                    setActiveFullNote(n);
+                  } else {
+                    setPendingIgNote(n);
+                  }
+                }}
                 onWatchReel={setActiveReelNote}
                 onToggleBookmark={handleToggleBookmark}
                 onEditNote={(n) => {
@@ -458,6 +473,22 @@ export default function App() {
       <GateSyllabusModal
         isOpen={isSyllabusOpen}
         onClose={() => setIsSyllabusOpen(false)}
+      />
+
+      <IgFollowGateModal
+        pendingNote={pendingIgNote}
+        onClose={() => setPendingIgNote(null)}
+        onUnlockAndOpen={(noteToOpen) => {
+          setHasFollowedIg(true);
+          try {
+            localStorage.setItem('mystic_edits_ig_followed_v1', 'true');
+          } catch {
+            // Ignore
+          }
+          setPendingIgNote(null);
+          setActiveFullNote(noteToOpen);
+          showToast('Thanks for following @__mystic__edits! Full Notes unlocked.');
+        }}
       />
 
       {/* Floating Quick Actions: GATE Syllabus + IG Support + Ask AI Doubt */}
