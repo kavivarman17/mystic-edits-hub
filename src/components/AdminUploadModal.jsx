@@ -73,14 +73,42 @@ export function AdminUploadModal({
 
   if (!isOpen) return null;
 
-  const handlePinSubmit = (e) => {
+  const handlePinSubmit = async (e) => {
     e.preventDefault();
-    if (pinInput.trim() === ADMIN_PIN) {
+    const entered = pinInput.trim();
+    if (!entered) return;
+
+    try {
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-pin': entered,
+        },
+        body: JSON.stringify({ action: 'verify' }),
+      });
+
+      if (res.ok) {
+        setPinError('');
+        setPinInput('');
+        onUnlockAdmin(entered);
+        return;
+      }
+
+      if (res.status === 401) {
+        setPinError('Incorrect Single-Admin PIN.');
+        return;
+      }
+    } catch {
+      // Offline / local dev fallback
+    }
+
+    if (entered === ADMIN_PIN) {
       setPinError('');
       setPinInput('');
-      onUnlockAdmin();
+      onUnlockAdmin(entered);
     } else {
-      setPinError('Incorrect PIN. Hint: Target GATE year (2028).');
+      setPinError('Incorrect Single-Admin PIN.');
     }
   };
 

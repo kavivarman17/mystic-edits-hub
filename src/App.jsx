@@ -8,6 +8,7 @@ import {
   Unlock,
   Instagram,
   BookOpenCheck,
+  LifeBuoy,
 } from 'lucide-react';
 import { SUBJECTS, INSTAGRAM_PROFILE_URL } from './data/initialNotes';
 import { useAuth } from './hooks/useAuth';
@@ -18,6 +19,7 @@ import { FullNotesModal } from './components/FullNotesModal';
 import { WatchReelModal } from './components/WatchReelModal';
 import { StudentAuthModal } from './components/StudentAuthModal';
 import { AdminUploadModal } from './components/AdminUploadModal';
+import { SupportModal } from './components/SupportModal';
 
 export default function App() {
   const {
@@ -41,8 +43,10 @@ export default function App() {
   const [activeReelNote, setActiveReelNote] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
-  const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
+  const [adminPin, setAdminPin] = useState('');
+  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState(null);
+  const isAdminUnlocked = Boolean(adminPin);
   const [toastMessage, setToastMessage] = useState('');
 
   const showToast = (msg) => {
@@ -304,7 +308,7 @@ export default function App() {
                   setIsAdminModalOpen(true);
                 }}
                 onDeleteNote={(id) => {
-                  deleteNote(id);
+                  deleteNote(id, adminPin);
                   showToast('Day card removed.');
                 }}
               />
@@ -322,18 +326,29 @@ export default function App() {
             Free Notes for All Aspirants
           </p>
 
-          <button
-            type="button"
-            onClick={() => setIsAdminModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          >
-            {isAdminUnlocked ? (
-              <Unlock className="h-3.5 w-3.5 text-[#0F766E]" />
-            ) : (
-              <Lock className="h-3.5 w-3.5" />
-            )}
-            <span>{isAdminUnlocked ? 'Admin Mode Active' : 'Creator Admin'}</span>
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsSupportModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#0F766E] transition hover:border-[#0F766E]/40 hover:bg-[#0F766E]/5"
+            >
+              <LifeBuoy className="h-3.5 w-3.5" />
+              <span>Customer Support</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAdminModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            >
+              {isAdminUnlocked ? (
+                <Unlock className="h-3.5 w-3.5 text-[#0F766E]" />
+              ) : (
+                <Lock className="h-3.5 w-3.5" />
+              )}
+              <span>{isAdminUnlocked ? 'Admin Mode Active' : 'Creator Admin'}</span>
+            </button>
+          </div>
         </div>
       </footer>
 
@@ -370,27 +385,33 @@ export default function App() {
         isOpen={isAdminModalOpen}
         isAdminUnlocked={isAdminUnlocked}
         editingNote={editingNote}
-        onUnlockAdmin={() => {
-          setIsAdminUnlocked(true);
-          showToast('Admin Upload Mode unlocked!');
+        onUnlockAdmin={(verifiedPin) => {
+          setAdminPin(verifiedPin);
+          showToast('Single-Admin Upload Mode unlocked!');
         }}
         onClose={() => {
           setIsAdminModalOpen(false);
           setEditingNote(null);
         }}
         onAddNote={(newNote) => {
-          addNote(newNote);
+          addNote(newNote, adminPin);
           showToast(`Day ${newNote.day} published to Library!`);
         }}
         onUpdateNote={(id, updates) => {
-          updateNote(id, updates);
+          updateNote(id, updates, adminPin);
           showToast(`Day ${updates.day} updated!`);
         }}
         onResetDefaults={() => {
-          resetToDefaults();
+          resetToDefaults(adminPin);
           showToast('Library reset to Day 1–3 defaults.');
         }}
         nextDayNumber={nextDayNumber}
+      />
+
+      <SupportModal
+        isOpen={isSupportModalOpen}
+        onClose={() => setIsSupportModalOpen(false)}
+        student={student}
       />
 
       {/* Toast Notification */}

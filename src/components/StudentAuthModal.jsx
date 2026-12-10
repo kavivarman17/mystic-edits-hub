@@ -7,9 +7,10 @@ import {
   ShieldCheck,
   ArrowLeft,
   RefreshCw,
+  Loader2,
 } from 'lucide-react';
 
-function generateOtp() {
+function generateLocalOtp() {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
@@ -18,17 +19,23 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [generatedOtp, setGeneratedOtp] = useState('');
+  const [otpToken, setOtpToken] = useState('');
+  const [demoOtp, setDemoOtp] = useState('');
+  const [deliveryInfo, setDeliveryInfo] = useState({ emailSent: false, smsSent: false });
   const [otpInput, setOtpInput] = useState('');
   const [cooldown, setCooldown] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!isOpen) {
       setStep('details');
       setOtpInput('');
+      setOtpToken('');
+      setDemoOtp('');
       setError('');
       setCooldown(0);
+      setIsLoading(false);
     }
   }, [isOpen]);
 
@@ -42,7 +49,44 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
 
   if (!isOpen) return null;
 
-  const handleSendOtp = (e) => {
+  const requestOtpFromServer = async () => {
+    setIsLoading(true);
+    setError('');
+    try {
+      const res = await fetch('/api/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to send OTP');
+      }
+      const data = await res.json();
+      setOtpToken(data.token || '');
+      setDemoOtp(data.demoMode ? data.demoOtp || '' : '');
+      setDeliveryInfo({
+        emailSent: Boolean(data.emailSent),
+        smsSent: Boolean(data.smsSent),
+      });
+    } catch {
+      // Offline / local preview fallback
+      setOtpToken('');
+      setDemoOtp(generateLocalOtp());
+      setDeliveryInfo({ emailSent: false, smsSent: false });
+    } finally {
+      setIsLoading(false);
+      setOtpInput('');
+      setCooldown(30);
+      setStep('otp');
+    }
+  };
+
+  const handleSendOtp = async (e) => {
     e.preventDefault();
     const digits = phone.replace(/\D/g, '');
     if (!name.trim()) {
@@ -58,44 +102,62 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
       return;
     }
 
-    const code = generateOtp();
-    setGeneratedOtp(code);
-    setOtpInput('');
-    setError('');
-    setCooldown(30);
-    setStep('otp');
+    await requestOtpFromServer();
   };
 
-  const handleResendOtp = () => {
-    if (cooldown > 0) return;
-    const code = generateOtp();
-    setGeneratedOtp(code);
-    setOtpInput('');
-    setError('');
-    setCooldown(30);
+  const handleResendOtp = async () => {
+    if (cooldown > 0 || isLoading) return;
+    await requestOtpFromServer();
   };
 
-  const handleVerifyOtp = (e) => {
+  const handleVerifyOtp = async (e) => {
     e.preventDefault();
-    if (otpInput.trim() !== generatedOtp) {
-      setError('Invalid OTP. Please check the 6-digit code and try again.');
+    const cleanOtp = otpInput.trim();
+    if (cleanOtp.length !== 6) {
+      setError('Please enter the 6-digit OTP.');
       return;
     }
 
-    const ok = onLogin({
-      name: name.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-    });
+    setIsLoading(true);
+    setError('');
 
-    if (ok) {
-      setError('');
-      setName('');
-      setEmail('');
-      setPhone('');
-      setOtpInput('');
-      setStep('details');
-      onClose();
+    try {
+      if (otpToken) {
+        const res = await fetch('/api/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: otpToken, otp: cleanOtp }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.verified) {
+          setError(data.error || 'Invalid OTP. Please check and try again.');
+          setIsLoading(false);
+          return;
+        }
+      } else if (cleanOtp !== demoOtp) {
+        setError('Invalid OTP. Please check the 6-digit code and try again.');
+        setIsLoading(false);
+        return;
+      }
+
+      const ok = onLogin({
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+      });
+
+      if (ok) {
+        setName('');
+        setEmail('');
+        setPhone('');
+        setOtpInput('');
+        setStep('details');
+        onClose();
+      }
+    } catch {
+      setError('Verification failed. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -204,14 +266,12 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
+              disabled={isLoading}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] disabled:opacity-70"
             >
-              Send OTP
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{isLoading ? 'Sending OTP...' : 'Send OTP'}</span>
             </button>
-
-            <p className="text-center text-[11px] text-slate-400">
-              Saved locally on your device • Firebase Phone/Email Auth ready
-            </p>
           </form>
         ) : (
           <form onSubmit={handleVerifyOtp} className="space-y-4 p-5">
@@ -229,30 +289,48 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
 
             <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs text-slate-600">
               <p>
-                Enter the 6-digit OTP sent to{' '}
-                <span className="font-semibold text-[#0F172A]">{phone}</span>{' '}
-                and <span className="font-semibold text-[#0F172A]">{email}</span>.
+                {deliveryInfo.emailSent || deliveryInfo.smsSent ? (
+                  <>
+                    OTP sent to{' '}
+                    {deliveryInfo.smsSent && (
+                      <span className="font-semibold text-[#0F172A]">{phone}</span>
+                    )}
+                    {deliveryInfo.smsSent && deliveryInfo.emailSent && ' & '}
+                    {deliveryInfo.emailSent && (
+                      <span className="font-semibold text-[#0F172A]">{email}</span>
+                    )}
+                    .
+                  </>
+                ) : (
+                  <>
+                    Verify your account for{' '}
+                    <span className="font-semibold text-[#0F172A]">{phone}</span>{' '}
+                    and{' '}
+                    <span className="font-semibold text-[#0F172A]">{email}</span>.
+                  </>
+                )}
               </p>
             </div>
 
-            {/* Client-side instant OTP banner (ready to swap to Firebase Phone Auth / SMS API) */}
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/[0.06] px-3.5 py-2.5 text-xs">
-              <div>
-                <p className="font-semibold text-[#0F766E]">
-                  Instant Verification OTP
-                </p>
-                <p className="font-mono text-sm font-bold tracking-widest text-[#0F172A]">
-                  {generatedOtp}
-                </p>
+            {demoOtp && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#0F766E]/25 bg-[#0F766E]/[0.06] px-3.5 py-2.5 text-xs">
+                <div>
+                  <p className="font-semibold text-[#0F766E]">
+                    Verification OTP (Preview / No SMS-Email Key Yet)
+                  </p>
+                  <p className="font-mono text-sm font-bold tracking-widest text-[#0F172A]">
+                    {demoOtp}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOtpInput(demoOtp)}
+                  className="rounded-lg bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0D655E]"
+                >
+                  Auto-fill
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setOtpInput(generatedOtp)}
-                className="rounded-lg bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0D655E]"
-              >
-                Auto-fill
-              </button>
-            </div>
+            )}
 
             {error && (
               <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
@@ -281,10 +359,10 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
               <span className="text-slate-500">Didn&apos;t receive the code?</span>
               <button
                 type="button"
-                disabled={cooldown > 0}
+                disabled={cooldown > 0 || isLoading}
                 onClick={handleResendOtp}
                 className={`inline-flex items-center gap-1 font-semibold transition ${
-                  cooldown > 0
+                  cooldown > 0 || isLoading
                     ? 'cursor-not-allowed text-slate-400'
                     : 'text-[#1D4ED8] hover:underline'
                 }`}
@@ -298,9 +376,11 @@ export function StudentAuthModal({ isOpen, onClose, onLogin }) {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#0F766E] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0D655E]"
+              disabled={isLoading}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0D655E] disabled:opacity-70"
             >
-              Verify &amp; Unlock Notes
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{isLoading ? 'Verifying...' : 'Verify & Unlock Notes'}</span>
             </button>
           </form>
         )}
