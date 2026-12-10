@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Bot, Send, Sparkles, Loader2 } from 'lucide-react';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
 
 const INTRO_MESSAGES = [
   'Hi Aspirant',
@@ -8,13 +10,77 @@ const INTRO_MESSAGES = [
 ];
 
 const QUICK_PROMPTS = [
+  'KCL equation-ah derive panni real time example sollunga',
   'Nodal vs Mesh: which is faster in GATE?',
-  'MOSFET saturation vs triode condition',
+  'Derive RC charging transient v_C(t) step by step',
+  'Explain Early effect in BJT with real example',
   'Sampling theorem & Nyquist rate',
-  'Routh-Hurwitz stability criterion',
-  'AM vs FM bandwidth (Carson rule)',
   'VSWR & quarter-wave transformer',
 ];
+
+function renderFormattedContent(text) {
+  if (!text) return null;
+
+  // Split by display math $$...$$ first
+  const blocks = text.split(/(\$\$[\s\S]+?\$\$)/g);
+
+  return blocks.map((block, bIdx) => {
+    if (block.startsWith('$$') && block.endsWith('$$')) {
+      const math = block.slice(2, -2).trim();
+      const html = katex.renderToString(math, {
+        displayMode: true,
+        throwOnError: false,
+      });
+      return (
+        <div
+          key={bIdx}
+          className="my-2 overflow-x-auto rounded-lg bg-[#F8FAFC] px-2.5 py-1.5"
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    }
+
+    // Split inline math $...$
+    const parts = block.split(/(\$[^$\n]+?\$)/g);
+    return (
+      <span key={bIdx}>
+        {parts.map((part, pIdx) => {
+          if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
+            const math = part.slice(1, -1).trim();
+            const html = katex.renderToString(math, {
+              displayMode: false,
+              throwOnError: false,
+            });
+            return (
+              <span
+                key={pIdx}
+                className="inline-block align-middle"
+                dangerouslySetInnerHTML={{ __html: html }}
+              />
+            );
+          }
+
+          // Render **bold** and clean ### headings
+          const cleaned = part.replace(/^#{1,4}\s+/gm, '');
+          const boldParts = cleaned.split(/(\*\*[^*]+\*\*)/g);
+          return (
+            <React.Fragment key={pIdx}>
+              {boldParts.map((bp, bpIdx) =>
+                bp.startsWith('**') && bp.endsWith('**') ? (
+                  <strong key={bpIdx} className="font-bold text-[#0F172A]">
+                    {bp.slice(2, -2)}
+                  </strong>
+                ) : (
+                  <React.Fragment key={bpIdx}>{bp}</React.Fragment>
+                )
+              )}
+            </React.Fragment>
+          );
+        })}
+      </span>
+    );
+  });
+}
 
 export function DoubtAiModal({ isOpen, onClose }) {
   const [messages, setMessages] = useState([]);
@@ -142,7 +208,7 @@ export function DoubtAiModal({ isOpen, onClose }) {
                 <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
               </h3>
               <p className="text-[11px] text-slate-500">
-                All GATE 2028 ECE Core Subjects • Gemini Free Tier
+                English • Tanglish • Tamil • All ECE Subjects
               </p>
             </div>
           </div>
@@ -166,13 +232,13 @@ export function DoubtAiModal({ isOpen, onClose }) {
               }`}
             >
               <div
-                className={`max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-xs leading-relaxed sm:text-[13px] ${
+                className={`max-w-[88%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-xs leading-relaxed sm:text-[13px] ${
                   m.role === 'user'
                     ? 'bg-[#1D4ED8] text-white shadow-sm'
                     : 'border border-slate-200 bg-white font-medium text-[#0F172A] shadow-sm'
                 }`}
               >
-                {m.text}
+                {m.role === 'user' ? m.text : renderFormattedContent(m.text)}
               </div>
             </div>
           ))}
@@ -212,7 +278,7 @@ export function DoubtAiModal({ isOpen, onClose }) {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Type your ECE doubt here..."
+                placeholder="Ask in English, Tanglish, Tamil, or any language..."
                 autoFocus
                 className="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#0F172A] outline-none focus:border-[#1D4ED8] focus:bg-white sm:text-sm"
               />
