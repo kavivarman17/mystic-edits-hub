@@ -104,12 +104,14 @@ export function ProfileHero({
 
         {/* Centered Profile Hero */}
         <div className="flex flex-col items-center text-center">
-          {/* Circular Glowing Monogram Logo */}
+          {/* Circular Glowing Profile Logo */}
           <div className="monogram-glow relative mb-4 rounded-full bg-gradient-to-tr from-[#0F766E] via-[#1D4ED8] to-emerald-400 p-[3px]">
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#0F172A] sm:h-24 sm:w-24">
-              <span className="font-display bg-gradient-to-br from-white via-slate-100 to-emerald-200 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:text-4xl">
-                M
-              </span>
+            <div className="h-24 w-24 overflow-hidden rounded-full bg-[#0F172A] sm:h-28 sm:w-28">
+              <img
+                src="/profile-logo.jpg"
+                alt="MYSTIC EDITS — GATE & EDU REELS"
+                className="h-full w-full object-cover"
+              />
             </div>
           </div>
 
