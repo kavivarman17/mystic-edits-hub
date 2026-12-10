@@ -34,7 +34,7 @@ export const INITIAL_NOTES = [
         hook: 'Step-by-step Nodal Analysis solving I_10Ω = 0.1905 A without sign errors.',
       },
     ],
-    handwrittenImageUrl: '',
+    handwrittenImages: [],
     pdfUrl: '',
     fullNotes: {
       keyTakeaway:
@@ -113,7 +113,7 @@ export const INITIAL_NOTES = [
         hook: 'Solving a 3-loop Mesh circuit cleanly to get I_2Ω = 0.395 A.',
       },
     ],
-    handwrittenImageUrl: '',
+    handwrittenImages: [],
     pdfUrl: '',
     fullNotes: {
       keyTakeaway:
@@ -188,7 +188,7 @@ export const INITIAL_NOTES = [
         hook: 'Simplify any messy linear circuit into V_th + R_th in 3 clean steps.',
       },
     ],
-    handwrittenImageUrl: '',
+    handwrittenImages: [],
     pdfUrl: '',
     fullNotes: {
       keyTakeaway:

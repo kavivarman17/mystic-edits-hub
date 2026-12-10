@@ -34,7 +34,8 @@ export function AdminUploadModal({
   const [tagsInput, setTagsInput] = useState('');
   const [reelUrl, setReelUrl] = useState(INSTAGRAM_PROFILE_URL);
   const [pdfUrl, setPdfUrl] = useState('');
-  const [handwrittenImageUrl, setHandwrittenImageUrl] = useState('');
+  const [handwrittenImages, setHandwrittenImages] = useState([]);
+  const [imageUrlInput, setImageUrlInput] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -48,7 +49,13 @@ export function AdminUploadModal({
       setTagsInput((editingNote.tags || []).join(', '));
       setReelUrl(editingNote.reels?.[0]?.url || INSTAGRAM_PROFILE_URL);
       setPdfUrl(editingNote.pdfUrl || '');
-      setHandwrittenImageUrl(editingNote.handwrittenImageUrl || '');
+      const existingImages = Array.isArray(editingNote.handwrittenImages)
+        ? editingNote.handwrittenImages
+        : editingNote.handwrittenImageUrl
+        ? [editingNote.handwrittenImageUrl]
+        : [];
+      setHandwrittenImages(existingImages);
+      setImageUrlInput('');
     } else {
       setDay(nextDayNumber || 4);
       setSubject('Network Theory');
@@ -59,7 +66,8 @@ export function AdminUploadModal({
       setTagsInput('');
       setReelUrl(INSTAGRAM_PROFILE_URL);
       setPdfUrl('');
-      setHandwrittenImageUrl('');
+      setHandwrittenImages([]);
+      setImageUrlInput('');
     }
   }, [isOpen, editingNote, nextDayNumber]);
 
@@ -76,16 +84,39 @@ export function AdminUploadModal({
     }
   };
 
-  const handleImageFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setHandwrittenImageUrl(reader.result);
+  const handleImageFilesChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    Promise.all(
+      files.map(
+        (file) =>
+          new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () =>
+              resolve(typeof reader.result === 'string' ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((results) => {
+      const valid = results.filter(Boolean);
+      if (valid.length > 0) {
+        setHandwrittenImages((prev) => [...prev, ...valid]);
       }
-    };
-    reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  };
+
+  const handleAddImageUrl = () => {
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed) return;
+    setHandwrittenImages((prev) => [...prev, trimmed]);
+    setImageUrlInput('');
+  };
+
+  const handleRemoveImage = (indexToRemove) => {
+    setHandwrittenImages((prev) => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
   const handleSaveNote = (e) => {
@@ -120,7 +151,8 @@ export function AdminUploadModal({
                 hook: summary.trim(),
               },
             ],
-      handwrittenImageUrl: handwrittenImageUrl.trim(),
+      handwrittenImages,
+      handwrittenImageUrl: handwrittenImages[0] || '',
       pdfUrl: pdfUrl.trim(),
     };
 
@@ -321,37 +353,96 @@ export function AdminUploadModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  PDF Notes Link (Drive / URL)
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                PDF Notes Link (Drive / URL)
+              </label>
+              <input
+                type="url"
+                placeholder="https://drive.google.com/..."
+                value={pdfUrl}
+                onChange={(e) => setPdfUrl(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+              />
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Handwritten Note Images (Multiple Pages Supported)
                 </label>
-                <input
-                  type="url"
-                  placeholder="https://drive.google.com/..."
-                  value={pdfUrl}
-                  onChange={(e) => setPdfUrl(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
-                />
+                {handwrittenImages.length > 0 && (
+                  <span className="rounded-full bg-[#0F766E]/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0F766E]">
+                    {handwrittenImages.length}{' '}
+                    {handwrittenImages.length === 1 ? 'page' : 'pages'} attached
+                  </span>
+                )}
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Upload Handwritten Note Image
-                </label>
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]">
                   <Upload className="h-4 w-4" />
-                  <span>
-                    {handwrittenImageUrl ? 'Image Attached ✓' : 'Choose Image'}
-                  </span>
+                  <span>Upload Images (Multi-select)</span>
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={handleImageFileChange}
+                    multiple
+                    onChange={handleImageFilesChange}
                     className="hidden"
                   />
                 </label>
+
+                <div className="flex gap-1.5">
+                  <input
+                    type="url"
+                    placeholder="Or paste image URL..."
+                    value={imageUrlInput}
+                    onChange={(e) => setImageUrlInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddImageUrl();
+                      }
+                    }}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#1D4ED8]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddImageUrl}
+                    className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50"
+                  >
+                    Add
+                  </button>
+                </div>
               </div>
+
+              {handwrittenImages.length > 0 && (
+                <div className="grid grid-cols-3 gap-2 pt-1 sm:grid-cols-4">
+                  {handwrittenImages.map((imgSrc, idx) => (
+                    <div
+                      key={idx}
+                      className="group relative overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC]"
+                    >
+                      <img
+                        src={imgSrc}
+                        alt={`Note page ${idx + 1}`}
+                        className="h-20 w-full object-cover"
+                      />
+                      <span className="absolute bottom-1 left-1 rounded bg-[#0F172A]/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                        P{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveImage(idx)}
+                        title="Remove image"
+                        className="absolute right-1 top-1 rounded-full bg-red-600 p-0.5 text-white opacity-90 shadow transition hover:bg-red-700"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">

@@ -180,28 +180,49 @@ export function FullNotesModal({
 
             {isLoggedIn ? (
               <div className="mt-3 space-y-3">
-                {note.handwrittenImageUrl && (
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2">
-                    <img
-                      src={note.handwrittenImageUrl}
-                      alt={`Day ${note.day} Handwritten Notes`}
-                      className="max-h-72 w-full rounded-lg object-contain"
-                    />
-                  </div>
-                )}
+                {(() => {
+                  const noteImages =
+                    Array.isArray(note.handwrittenImages) &&
+                    note.handwrittenImages.length > 0
+                      ? note.handwrittenImages
+                      : note.handwrittenImageUrl
+                      ? [note.handwrittenImageUrl]
+                      : [];
+
+                  if (noteImages.length === 0) return null;
+
+                  return (
+                    <div className="space-y-3">
+                      {noteImages.map((imgSrc, idx) => (
+                        <div
+                          key={idx}
+                          className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5"
+                        >
+                          <div className="mb-2 flex items-center justify-between px-1">
+                            <span className="font-mono text-[11px] font-semibold text-slate-500">
+                              Page {idx + 1} of {noteImages.length}
+                            </span>
+                            <a
+                              href={imgSrc}
+                              download={`MysticEdits-Day${note.day}-Page${idx + 1}.png`}
+                              className="inline-flex items-center gap-1 rounded-md bg-[#0F766E]/10 px-2.5 py-1 text-[11px] font-semibold text-[#0F766E] transition hover:bg-[#0F766E] hover:text-white"
+                            >
+                              <ImageIcon className="h-3 w-3" />
+                              <span>Download Page {idx + 1}</span>
+                            </a>
+                          </div>
+                          <img
+                            src={imgSrc}
+                            alt={`Day ${note.day} Handwritten Notes Page ${idx + 1}`}
+                            className="max-h-80 w-full rounded-lg object-contain"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 <div className="flex flex-wrap gap-2">
-                  {note.handwrittenImageUrl && (
-                    <a
-                      href={note.handwrittenImageUrl}
-                      download={`MysticEdits-Day${note.day}-Notes.png`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0D655E]"
-                    >
-                      <ImageIcon className="h-3.5 w-3.5" />
-                      <span>Download Handwritten Image</span>
-                    </a>
-                  )}
-
                   {note.pdfUrl && (
                     <a
                       href={note.pdfUrl}
