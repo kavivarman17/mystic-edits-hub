@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   Sparkles,
@@ -67,6 +67,27 @@ export default function App() {
   const [editingNote, setEditingNote] = useState(null);
   const isAdminUnlocked = Boolean(adminPin);
   const [toastMessage, setToastMessage] = useState('');
+
+  const anyModalOpen = Boolean(
+    activeFullNote ||
+      activeReelNote ||
+      pendingIgNote ||
+      isAuthModalOpen ||
+      isAdminModalOpen ||
+      isSupportModalOpen ||
+      isDoubtAiOpen ||
+      isSyllabusOpen
+  );
+
+  // Lock background page scroll whenever any modal/pop-up is open
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [anyModalOpen]);
 
   const showToast = (msg) => {
     setToastMessage(msg);

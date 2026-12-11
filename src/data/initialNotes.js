@@ -232,4 +232,59 @@ export const INITIAL_NOTES = [
       },
     },
   },
+  {
+    id: 'day-4',
+    day: 4,
+    subject: 'Network Theory',
+    title: "Norton's Theorem",
+    partLabel: 'Part 1 — DC Circuits',
+    summary:
+      "Linear & bidirectional two-terminal equivalent (I_N in parallel with R_N), short-circuit current I_N, R_N rules, source transformation (I_N = V_th / R_th), and 5Ω load example.",
+    tags: ['Norton', 'I_N', 'R_N', 'Source Transformation'],
+    readTime: '5 min read',
+    reelButtonLabel: 'Watch Reel',
+    reels: [
+      {
+        label: "Part 1: Norton's Equivalent (DC Circuits)",
+        url: 'https://www.instagram.com/__mystic__edits?gwpx=ZTJzdjhqcXhoNDg=',
+        duration: '0:45',
+        hook: 'Replace any linear two-terminal network with I_N in parallel with R_N in 3 steps.',
+      },
+    ],
+    handwrittenImages: [],
+    pdfUrl: '',
+    fullNotes: {
+      keyTakeaway:
+        'Any linear and bidirectional two-terminal network can be replaced by an equivalent current source I_N in parallel with an equivalent resistance R_N.',
+      sections: [
+        {
+          heading: "1. Statement & Applicability",
+          points: [
+            'A linear and bidirectional two-terminal network can be replaced by a single current source I_N in parallel with a resistor R_N across terminals a–b.',
+            'Valid only for linear circuits (not non-linear elements like diodes).',
+          ],
+        },
+        {
+          heading: '2. Finding I_N & R_N',
+          formula: 'I_N = I_sc   |   R_N = R_th   |   I_N = V_th / R_th',
+          points: [
+            'I_N (Norton Current): Short-circuit current flowing through a short placed across terminals a–b after removing load R_L.',
+            'R_N (Norton Resistance): Equivalent resistance at terminals a–b with independent sources deactivated (Voltage source → Short, Current source → Open).',
+            'Source Transformation links Thevenin and Norton directly: I_N = V_th / R_th and R_N = R_th.',
+          ],
+        },
+      ],
+      workedExample: {
+        title: '5 Ω Load Current via Current Division',
+        statement:
+          'Reconnect the 5 Ω load resistor in parallel with I_N and R_N to find load current I_L.',
+        steps: [
+          'Step 1: Short terminals a–b and solve for short-circuit current I_N = I_sc.',
+          'Step 2: Deactivate independent sources and compute R_N = R_th across terminals a–b.',
+          'Step 3: Apply Current Division Rule across R_N and R_L (5 Ω): I_5Ω = I_N × [ R_N / (R_N + 5) ].',
+        ],
+        finalAnswer: 'I_5Ω = I_N × [ R_N / (R_N + 5) ]',
+      },
+    },
+  },
 ];
